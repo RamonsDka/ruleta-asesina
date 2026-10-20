@@ -1,0 +1,60 @@
+---
+interface Props {
+  title?: string;
+}
+
+const { title = 'Ruleta de la Muerte — Modo Oscuro' } = Astro.props;
+---
+
+<!doctype html>
+<html lang="es" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta name="color-scheme" content="dark" />
+    <title>{title}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Creepster&family=Nosifer&family=Outfit:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <slot />
+  </body>
+</html>
+
+<style is:global>
+  :root {
+    color-scheme: dark;
+    --bg-abyss: #06080d;
+    --bg-panel: #0d1017;
+    --bg-card: #131822;
+    --border-dark: rgba(148, 163, 184, 0.14);
+    --border-steel: rgba(148, 163, 184, 0.28);
+    --blood-dark: #4a0206;
+    --blood-arterial: #7c060d;
+    --blood-wet: #a30b14;
+    --text-main: #f1f5f9;
+    --text-muted: #94a3b8;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  html,
+  body {
+    width: 100vw;
+    height: 100dvh;
+    overflow: hidden;
+    background-color: var(--bg-abyss);
+    color: var(--text-main);
+    font-family: 'Outfit', system-ui, -apple-system, sans-serif;
+    user-select: none;
+    -webkit-font-smoothing: antialiased;
+  }
+</style>

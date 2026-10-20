@@ -1,0 +1,4268 @@
+---
+import Layout from '../layouts/Layout.astro';
+---
+
+<Layout title="Ruleta de la Muerte | ¿Están preparados para morir?">
+  <main class="arena-viewport" id="arena-root">
+    <!-- Ambient background effects -->
+    <div class="bg-vignette"></div>
+    <div class="bg-steel-fog"></div>
+
+    <!-- HORROR WELCOME OVERLAY / CARTEL DE BIENVENIDA CON SANGRE REALISTA -->
+    <div class="welcome-overlay" id="welcome-modal" role="dialog" aria-modal="true" aria-labelledby="welcome-title">
+      <!-- Realistic viscous blood physics canvas -->
+      <canvas id="blood-canvas" class="blood-canvas" aria-hidden="true"></canvas>
+
+      <div class="welcome-card" id="welcome-card">
+        <!-- SVG Realistic Wet Coagulated Blood Pool on top edge of the stone tablet -->
+        <svg class="card-blood-svg" viewBox="0 0 800 95" preserveAspectRatio="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="realBloodGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#240002" />
+              <stop offset="45%" stop-color="#5c0207" />
+              <stop offset="85%" stop-color="#85050c" />
+              <stop offset="100%" stop-color="#420104" />
+            </linearGradient>
+            <filter id="wetBloodSpecular" x="-10%" y="-10%" width="120%" height="130%">
+              <feGaussianBlur in="SourceAlpha" stdDeviation="2.2" result="blur" />
+              <feSpecularLighting
+                in="blur"
+                surfaceScale="5"
+                specularConstant="0.9"
+                specularExponent="28"
+                lighting-color="#ffd6d6"
+                result="specOut"
+              >
+                <fePointLight x="400" y="-60" z="160" />
+              </feSpecularLighting>
+              <feComposite in="specOut" in2="SourceAlpha" operator="in" result="specMask" />
+              <feMerge>
+                <feMergeNode in="SourceGraphic" />
+                <feMergeNode in="specMask" />
+              </feMerge>
+            </filter>
+          </defs>
+          <path
+            filter="url(#wetBloodSpecular)"
+            fill="url(#realBloodGrad)"
+            d="M0,0 L800,0 L800,26 C770,28 762,68 748,68 C734,68 728,24 700,25 C675,26 668,84 652,84 C636,84 630,22 595,22 C565,22 558,58 544,58 C530,58 522,20 485,22 C455,24 448,90 432,90 C416,90 408,24 375,22 C342,20 335,64 320,64 C305,64 298,21 260,23 C228,25 220,78 204,78 C188,78 180,22 145,22 C115,22 108,54 94,54 C80,54 72,20 42,22 C18,24 12,48 0,46 Z"
+          />
+        </svg>
+
+        <div class="welcome-skull-emblem">
+          <span>💀</span>
+        </div>
+
+        <h2 class="welcome-horror-title" id="welcome-title">
+          <span class="stone-kicker">BIENVENIDOS A LA</span>
+          <span class="blood-letters" id="blood-title-anchor">
+            RULETA DE LA MUERTE
+          </span>
+        </h2>
+
+        <p class="welcome-horror-question" id="blood-question-anchor">
+          ¿ESTÁN PREPARADOS PARA MORIR?
+        </p>
+
+        <div class="welcome-audio-status" id="welcome-audio-status">
+          🔊 La Purga en la bienvenida · Al entrar comienza la música de Saw.
+        </div>
+
+        <div class="welcome-actions">
+          <button type="button" class="btn-welcome-enter" id="welcome-enter-btn">
+            🩸 SÍ, ENTRAR A MORIR 🔪
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="youtube-music" aria-hidden="true" inert>
+      <div id="youtube-music-player"></div>
+    </div>
+
+    <!-- LEFT / CENTER STAGE: THE DEATH ROULETTE -->
+    <section class="stage-column">
+      <!-- Top Bar -->
+      <header class="stage-header">
+        <div class="brand">
+          <span class="skull-badge" aria-hidden="true">💀</span>
+          <div>
+            <h1 class="brand-title">RULETA DE LA <span>MUERTE</span></h1>
+            <p class="brand-subtitle">Gira por turno · ¿Están preparados para morir?</p>
+          </div>
+        </div>
+
+        <!-- Sound controls stay hidden until the settings button is opened. -->
+        <button
+          type="button"
+          class="sound-settings-button"
+          popovertarget="sound-settings"
+          aria-label="Configuración de sonido"
+          title="Configuración de sonido"
+        >
+          <span aria-hidden="true">⚙️</span>
+        </button>
+        <div class="volume-mixer" id="sound-settings" popover="auto" aria-labelledby="sound-settings-title">
+          <h2 id="sound-settings-title">CONFIGURACIÓN DE SONIDO</h2>
+          <a class="sound-credits" href="https://www.youtube.com/watch?v=GBdGo3YgKdc" target="_blank" rel="noopener">Bienvenida: La Purga ↗</a>
+          <a class="sound-credits" href="https://www.youtube.com/watch?v=LxZrXaBr9zs" target="_blank" rel="noopener">Música de fondo: tema de Saw ↗</a>
+          <p class="sound-credits" id="music-status" role="status">Conectando con YouTube…</p>
+          <label class="vol-item" title="Volumen de Música de Fondo">
+            <span class="vol-label">🎵 MÚSICA</span>
+            <input type="range" id="vol-music" min="0" max="1" step="0.02" value="0.35" />
+          </label>
+          <label class="vol-item" title="Volumen de Voces">
+            <span class="vol-label">🎙️ VOCES</span>
+            <input type="range" id="vol-voice" min="0" max="1" step="0.02" value="0.95" />
+          </label>
+          <label class="vol-item" title="Volumen de Sonidos de la Ruleta">
+            <span class="vol-label">🔊 RULETA</span>
+            <input type="range" id="vol-sfx" min="0" max="1" step="0.02" value="0.80" />
+          </label>
+        </div>
+
+        <div class="stats-pills">
+          <div class="stat-pill">
+            <span class="stat-label">TURNO</span>
+            <strong class="stat-value" id="stat-turn">0</strong>
+          </div>
+          <div class="stat-pill">
+            <span class="stat-label">VIVOS</span>
+            <strong class="stat-value" id="stat-alive">0</strong>
+          </div>
+          <div class="stat-pill">
+            <span class="stat-label">META GANADORES</span>
+            <strong class="stat-value" id="stat-winners-goal">1 🏆</strong>
+          </div>
+          <div class="stat-pill stat-pill-crimson">
+            <span class="stat-label">SECTORES</span>
+            <strong class="stat-value" id="stat-slices">0</strong>
+          </div>
+        </div>
+      </header>
+
+      <!-- Center Wheel Container -->
+      <div class="wheel-arena">
+        <img class="wheel-side-gif wheel-side-gif-left" src="/gifs/jimwo.png?v=loop-1" width="450" height="880" alt="" aria-hidden="true" />
+        <img class="wheel-side-gif wheel-side-gif-right" src="/gifs/jimwo.png?v=loop-1" width="450" height="880" alt="" aria-hidden="true" />
+        <div class="wheel-wrapper" id="wheel-wrapper">
+          <img
+            id="spin-frame"
+            class="wheel-spin-frame"
+            src="/gifs/calabera-llamas.png"
+            width="288"
+            height="288"
+            alt=""
+            aria-hidden="true"
+            hidden
+          />
+          <!-- Forged Steel Dagger Pointer at Top -->
+          <div class="dagger-pointer" id="dagger-pointer" title="Punto de ejecución">
+            <svg viewBox="0 0 48 68" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <!-- Guard & Pommel in dark forged iron -->
+              <circle cx="24" cy="10" r="6" fill="#1e293b" stroke="#94a3b8" stroke-width="2" />
+              <path d="M10 18H38" stroke="#cbd5e1" stroke-width="4" stroke-linecap="round" />
+              <!-- Cold steel blade facets -->
+              <path d="M24 64L13 20L24 26L24 64Z" fill="#e2e8f0" />
+              <path d="M24 64L35 20L24 26L24 64Z" fill="#64748b" />
+              <path d="M24 64L13 20L24 26L35 20L24 64Z" stroke="#0f172a" stroke-width="1.5" />
+              <!-- Subtle dark coagulated blood tip -->
+              <path d="M24 64L20.5 50L24 52L27.5 50L24 64Z" fill="#6e0208" />
+            </svg>
+          </div>
+
+          <!-- Outer glowing ring -->
+          <div class="wheel-outer-ring" id="wheel-outer-ring">
+            <canvas id="roulette-canvas" width="760" height="760"></canvas>
+            <div id="shotgun-weapon" class="shotgun-weapon" hidden aria-hidden="true">
+              <svg viewBox="0 0 160 420" class="shotgun-model">
+                <defs>
+                  <linearGradient id="gun-steel"><stop stop-color="#080b10"/><stop offset=".4" stop-color="#84939e"/><stop offset=".55" stop-color="#29333f"/><stop offset="1" stop-color="#080b10"/></linearGradient>
+                  <linearGradient id="gun-wood"><stop stop-color="#24120b"/><stop offset=".5" stop-color="#754128"/><stop offset="1" stop-color="#30170f"/></linearGradient>
+                </defs>
+                <path d="M60 277 L100 277 L113 410 Q80 427 47 410 Z" fill="url(#gun-wood)" stroke="#120c09" stroke-width="4"/>
+                <rect x="59" y="171" width="42" height="135" rx="9" fill="url(#gun-steel)" stroke="#080b10" stroke-width="3"/>
+                <path d="M102 252 Q134 253 120 287 L100 290 M104 263 Q116 266 111 278" fill="none" stroke="#252a32" stroke-width="7"/>
+                <rect x="66" y="24" width="28" height="201" rx="5" fill="url(#gun-steel)" stroke="#06090d" stroke-width="3"/>
+                <rect x="70" y="14" width="20" height="12" rx="3" fill="#0b0c0f" stroke="#a1aab0" stroke-width="2"/>
+                <rect x="77" y="8" width="6" height="9" fill="#cdab79"/>
+                <g class="shotgun-pump">
+                  <rect x="55" y="141" width="50" height="82" rx="9" fill="url(#gun-wood)" stroke="#21120e" stroke-width="3"/>
+                  <path d="M59 153 H101 M59 166 H101 M59 179 H101 M59 192 H101 M59 205 H101" stroke="#130e0b" stroke-width="4"/>
+                </g>
+              </svg>
+            </div>
+            <button type="button" class="wheel-center-btn" id="center-spin-btn" aria-label="Girar Ruleta">
+              <span class="center-icon">🔪</span>
+              <span class="center-text">GIRAR</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Floating Hit Toast for non-lethal wound -->
+        <div class="wound-banner hidden" id="wound-banner" role="status" aria-live="polite">
+          <span class="wound-icon">🩸</span>
+          <span class="wound-text" id="wound-text"></span>
+        </div>
+      </div>
+
+      <!-- Bottom Action Bar -->
+      <footer class="stage-footer">
+        <div class="turn-status" id="turn-status">
+          Cargá participantes a la derecha y girá la ruleta para empezar la cacería.
+        </div>
+
+        <div class="action-buttons">
+          <button type="button" class="btn-generate-main" id="generate-main-btn">
+            🎙️ GENERAR RECURSOS
+          </button>
+          <button type="button" class="btn-spin-main hidden" id="spin-btn" disabled>
+            <span class="btn-bolt">⚡</span> GIRAR POR TURNO
+          </button>
+          <button type="button" class="btn-shotgun" id="shotgun-btn" disabled title="Disparo de perdigones: elimina todas las vidas de los alcanzados">💥 ESCOPETAZO</button>
+          <button type="button" class="btn-nuke-finish hidden" id="finish-game-btn">
+            ☢️ FINALIZAR JUEGO
+          </button>
+          <button type="button" class="btn-shuffle" id="shuffle-btn" title="Mezclar sectores de la ruleta">
+            🔀 SHUFFLE
+          </button>
+          <button type="button" class="btn-roster-modal" id="open-roster-modal-btn" title="Ver lista completa en pantalla completa">
+            👥 PARTICIPANTES
+          </button>
+          <button type="button" class="btn-reset" id="reset-btn" title="Restaurar todas las vidas">
+            ↺ REINICIAR
+          </button>
+        </div>
+      </footer>
+    </section>
+
+    <!-- RIGHT PANEL: PARTICIPANTS, LIVES & WINNERS CONTROLS -->
+    <aside class="control-sidebar">
+      <div class="sidebar-card">
+        <div class="sidebar-header">
+          <h2>PANEL DE VÍCTIMAS</h2>
+          <div class="sidebar-header-right">
+            <button type="button" class="btn-expand-roster" id="sidebar-roster-modal-btn" title="Abrir modal de participantes a pantalla completa">
+              ⛶ VER TODOS
+            </button>
+            <span class="live-sync-badge">● AUTO</span>
+          </div>
+        </div>
+
+        <!-- 2-Column Selects: Lives (1 to 5) & Winners (1 to 10) -->
+        <div class="selects-grid">
+          <div class="control-group">
+            <label for="lives-select" class="control-label">
+              <span>VIDAS (1 A 5)</span>
+            </label>
+            <select id="lives-select" class="dark-select">
+              <option value="1" selected>1 ❤️ (Muerte Súbita)</option>
+              <option value="2">2 ❤️ (Doble vida)</option>
+              <option value="3">3 ❤️ (Clásico)</option>
+              <option value="4">4 ❤️ (Resistente)</option>
+              <option value="5">5 ❤️ (Tanque)</option>
+            </select>
+          </div>
+
+          <div class="control-group">
+            <label for="winners-select" class="control-label">
+              <span>GANADORES (1 A 10)</span>
+            </label>
+            <select id="winners-select" class="dark-select">
+              <option value="1" selected>1 🏆 Ganador</option>
+              <option value="2">2 🏆 Ganadores</option>
+              <option value="3">3 🏆 Ganadores</option>
+              <option value="4">4 🏆 Ganadores</option>
+              <option value="5">5 🏆 Ganadores</option>
+              <option value="6">6 🏆 Ganadores</option>
+              <option value="7">7 🏆 Ganadores</option>
+              <option value="8">8 🏆 Ganadores</option>
+              <option value="9">9 🏆 Ganadores</option>
+              <option value="10">10 🏆 Ganadores</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Textarea for Participants -->
+        <div class="control-group textarea-group">
+          <div class="label-row">
+            <label for="participants-input" class="control-label">
+              <span>LISTA DE PARTICIPANTES</span>
+              <span class="label-hint">Uno por línea (carga automática)</span>
+            </label>
+          </div>
+          <textarea
+            id="participants-input"
+            class="dark-textarea"
+            placeholder="Escribe un participante por línea..."
+            spellcheck="false"
+          ></textarea>
+          <div class="import-buttons-row">
+            <button type="button" class="btn-import-discord" id="btn-import-discord">🎧 Traer a los de la sala</button>
+            <button type="button" class="btn-kick-start" id="btn-kick-start">🟢 Iniciar Convocatoria Kick</button>
+            <button type="button" class="btn-kick-stop" id="btn-kick-stop" style="display: none;" disabled>🛑 Detener e Importar</button>
+          </div>
+          <div class="kick-rollcall-panel" id="kick-rollcall-panel">
+            <div class="kick-input-row">
+              <input
+                type="text"
+                id="kick-keyword-input"
+                class="kick-keyword-input"
+                placeholder="Palabra clave (ej. !ruleta)"
+                value="!ruleta"
+                spellcheck="false"
+              />
+              <span class="kick-status-badge" id="kick-status-badge" style="display: none;">0 en chat</span>
+            </div>
+          </div>
+          <button type="button" class="btn-sidebar-generate" id="sidebar-generate-btn">
+            🎙️ GENERAR RECURSOS DE VOZ
+          </button>
+        </div>
+
+        <!-- Live Roster Status (Sorted: fewest lives -> most lives, then A-Z) -->
+        <div class="roster-section">
+          <div class="roster-header">
+            <span>CORAZONES (MENOS VIDAS → MÁS · A-Z)</span>
+            <span id="roster-summary">0 jugadores</span>
+          </div>
+          <ul class="roster-list" id="roster-list"></ul>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ASSASSINATION MODAL / CARTEL DE PERSONA ASESINADA CON GIF ANIMADO -->
+    <div class="murder-overlay hidden" id="murder-modal" role="dialog" aria-modal="true" aria-labelledby="murder-title">
+      <div class="slash-line slash-1"></div>
+      <div class="slash-line slash-2"></div>
+      <div class="murder-card">
+        <div class="murder-top-row">
+          <div class="murder-skull-halo">
+            <span class="murder-skull">💀</span>
+          </div>
+          <div class="murder-heading-wrap">
+            <p class="murder-kicker">SIN VIDAS RESTANTES · ELIMINACIÓN DEFINITIVA</p>
+            <h2 class="murder-title" id="murder-title">¡PERSONA ASESINADA!</h2>
+          </div>
+        </div>
+
+        <div class="murder-gif-frame">
+          <img
+            id="murder-gif"
+            class="murder-gif"
+            src="/gifs/kill-01.gif"
+            alt="Animación caricatura de asesinato"
+          />
+          <span class="gif-badge">ASESINATO FATAL</span>
+        </div>
+
+        <div class="murder-victim-box">
+          <span class="murder-victim-name" id="murder-victim-name">PARTICIPANTE</span>
+          <span class="murder-victim-desc">ha perdido su última vida y fue ejecutado/a por la Ruleta de la Muerte.</span>
+        </div>
+
+        <button type="button" class="btn-murder-close" id="murder-close-btn">
+          CONTINUAR
+        </button>
+      </div>
+    </div>
+
+    <!-- NUCLEAR FINALE: winner reveal is separate from the elimination. -->
+    <div class="winner-overlay hidden" id="winner-modal" role="dialog" aria-modal="true" aria-labelledby="winner-title">
+      <div class="winner-card">
+        <span class="winner-emblem" aria-hidden="true">🏆</span>
+        <p class="winner-kicker">LA RULETA TIENE SU VEREDICTO</p>
+        <h2 id="winner-title">¡TENEMOS GANADORES!</h2>
+        <p class="winners-names" id="winners-names"></p>
+        <p class="winner-message" id="winner-message">Felicidades por sobrevivir a la Ruleta de la Muerte.</p>
+        <button type="button" class="btn-murder-close" id="winner-finish-btn">FINALIZAR JUEGO</button>
+      </div>
+    </div>
+
+    <!-- NUCLEAR EXPLOSION MODAL -->
+    <div class="nuke-overlay hidden" id="nuke-modal" role="dialog" aria-modal="true" aria-labelledby="nuke-title">
+      <div class="nuke-shockwave"></div>
+      <div class="nuke-card">
+        <div class="nuke-top-row">
+          <div class="nuke-hazard-halo">
+            <span class="nuke-icon">☢️</span>
+          </div>
+          <div class="murder-heading-wrap">
+            <p class="nuke-kicker">EXTERMINIO TOTAL · EXPLOSIÓN NUCLEAR</p>
+            <h2 class="nuke-title" id="nuke-title" lang="en">GAME OVER FOR EVERYONE</h2>
+          </div>
+        </div>
+
+        <div class="nuke-gif-frame">
+          <img
+            id="nuke-gif"
+            class="murder-gif"
+            src="/gifs/nuke-01.gif?v=2"
+            alt="Explosión nuclear animada matando a todos"
+          />
+          <span class="nuke-badge">☢️ BOMBA NUCLEAR</span>
+        </div>
+
+        <div class="nuke-victim-box">
+          <span class="nuke-victim-name" id="nuke-victim-names">TODOS MUERTOS</span>
+          <span class="nuke-victim-desc">
+            Creían que se habían salvado... pero esto es la <strong>Ruleta de la Muerte</strong> y una explosión nuclear los mató a todos.
+          </span>
+        </div>
+
+        <button type="button" class="btn-nuke-close" id="nuke-close-btn">
+          NUEVA MASACRE (REINICIAR) ☢️
+        </button>
+      </div>
+    </div>
+
+    <!-- FULL-SCREEN PARTICIPANTS MODAL (Most lives -> Fewest lives, then Dead by assassination order) -->
+    <div class="roster-fullscreen-overlay hidden" id="roster-modal" role="dialog" aria-modal="true" aria-labelledby="roster-modal-title">
+      <div class="roster-fullscreen-container">
+        <header class="roster-fullscreen-header">
+          <div>
+            <p class="roster-fullscreen-kicker">ESTADO GENERAL · TRATAMIENTO DE VOZ AUTOMÁTICO, CORREGIBLE POR PARTICIPANTE</p>
+            <h2 class="roster-fullscreen-title" id="roster-modal-title">
+              👥 LISTA DE PARTICIPANTES Y CAÍDOS
+            </h2>
+          </div>
+
+          <div class="roster-fullscreen-meta">
+            <span class="roster-fullscreen-counter" id="roster-modal-counter">0 vivos · 0 muertos</span>
+            <button type="button" class="btn-close-fullscreen" id="close-roster-modal-btn">
+              ✕ CERRAR (ESC)
+            </button>
+          </div>
+        </header>
+
+        <div class="roster-fullscreen-body">
+          <ul class="roster-fullscreen-grid" id="roster-modal-grid"></ul>
+        </div>
+      </div>
+    </div>
+  </main>
+</Layout>
+
+<script>
+  import { setupBackgroundMusic } from '../lib/background-music';
+  import {
+    buildVoicePhrase, createShuffledPicker, getGenericVoiceResourcePlan, getVoiceClipKey, getVoiceResourcePlan, getVoiceUrl, isVoiceResponseCurrent,
+    normalizeVoiceName, resolveVoiceGender, SPIN_PHRASES, voiceEventForHit, voiceVariantCount,
+    type VoiceEvent, type VoiceGenderChoice, type VoiceRequest,
+  } from '../lib/horror-voice';
+  import {
+    applySpinHit,
+    applyShotgunBlast,
+    generateShotgunPellets,
+    canStartSpin,
+    clampWinners,
+    createGameState,
+    cryptoRandomFloat,
+    generateRandomSpinProfile,
+    getParticipantsSignature,
+    getSliceIndexAtRotation,
+    nukeAllSurvivors,
+    replaceImportedParticipants,
+    shuffleSlices,
+    sortParticipantsForModal,
+    sortParticipantsForRoster,
+    type GameState,
+    type SpinPhysicsProfile,
+    type WheelSlice,
+  } from '../lib/roulette';
+
+  const CARTOON_GIFS = Array.from(
+    { length: 20 },
+    (_, i) => `/gifs/kill-${String(i + 1).padStart(2, '0')}.gif?v=3`
+  );
+  const NUKE_GIFS = [
+    '/gifs/nuke-01.gif?v=2',
+    '/gifs/nuke-03.gif?v=2',
+    '/gifs/nuke-02.gif?v=2',
+    '/gifs/nuke-04.gif?v=2',
+  ];
+  const nextSpinVariant = createShuffledPicker(SPIN_PHRASES.map((_, index) => index));
+  const outcomeVariantPickers = new Map<string, () => number>();
+  const voiceGenderChoices = new Map<string, VoiceGenderChoice>();
+  let gifDeck: string[] = [];
+  let nukeGifIndex = 0;
+  let activeVoiceAudio: HTMLAudioElement | null = null;
+  const finalLaughAudio = new Audio('/audio/horror-laugh-long.mp3?v=6');
+  finalLaughAudio.preload = 'auto';
+  let generatedSignature: string | null = null;
+  let isGeneratingResources = false;
+  let isImportingDiscord = false;
+  let isCollectingKick = false;
+  let kickPollInterval: ReturnType<typeof setInterval> | null = null;
+  const playerAudioBank = new Map<string, HTMLAudioElement>();
+  const genericAudioBank = new Map<string, HTMLAudioElement>();
+
+  async function loadGenericVoices() {
+    await Promise.all(getGenericVoiceResourcePlan().map(async request => {
+      genericAudioBank.set(getVoiceClipKey(request), await loadSingleAudioResource(request));
+    }));
+  }
+
+  function getPlayerVoiceGender(name: string) {
+    return resolveVoiceGender(name, voiceGenderChoices.get(normalizeVoiceName(name)));
+  }
+
+  function voicePreparationSignature() {
+    return JSON.stringify([state.initialLives, state.participants.map(p => [p.name, getPlayerVoiceGender(p.name)])]);
+  }
+
+  function voiceUrl(request: VoiceRequest): string {
+    return getVoiceUrl(request, window.location.href);
+  }
+
+  async function loadSingleAudioResource(request: VoiceRequest): Promise<HTMLAudioElement> {
+    // The voice server caches outside public/ so Astro does not reload mid-generation.
+    const deadline = Date.now() + 90000;
+    let response: Response;
+    do {
+      response = await fetch(voiceUrl(request), { signal: AbortSignal.timeout(15000) });
+      if (response.status !== 202) break;
+      await new Promise(resolve => setTimeout(resolve, 2000));
+    } while (Date.now() < deadline);
+    if (!response.ok || response.status === 202) throw new Error(`No se pudo generar la voz de ${request.name || 'la cacería'}`);
+    if (!isVoiceResponseCurrent(request, response)) {
+      throw new Error('El servidor devolvió una voz de otra versión. Recargá la página y volvé a generar los recursos');
+    }
+    const blob = await response.blob();
+    if (blob.size < 16000) throw new Error('La voz está incompleta. Volvé a generar los recursos.');
+    const blobUrl = URL.createObjectURL(blob);
+    const audio = new Audio();
+    audio.preload = 'auto';
+    try {
+      await new Promise<void>((resolve, reject) => {
+        const cleanup = () => {
+          clearTimeout(timer);
+          audio.onloadeddata = null;
+          audio.onerror = null;
+        };
+        const timer = setTimeout(() => { cleanup(); reject(new Error('Tiempo de carga de audio agotado')); }, 20000);
+        audio.onloadeddata = () => {
+          cleanup();
+          if (!Number.isFinite(audio.duration) || audio.duration < (request.event === 'game-over' ? 1 : 2)) reject(new Error('Recurso de voz truncado'));
+          else resolve();
+        };
+        audio.onerror = () => { cleanup(); reject(new Error('Recurso de voz inválido')); };
+        audio.src = blobUrl;
+        audio.load();
+      });
+      return audio;
+    } catch (error) {
+      URL.revokeObjectURL(blobUrl);
+      throw error;
+    }
+  }
+
+  async function generateAllVoiceResources() {
+    if (isGeneratingResources || isSpinning || isShuffling || isImportingDiscord || isCollectingKick || finalePhase !== 'playing' || state.participants.length === 0) return;
+    const targetSig = getParticipantsSignature(state.participants);
+    const optionsSig = voicePreparationSignature();
+    const names = Array.from(new Set(state.participants.map(p => p.name.trim())));
+    const requests: VoiceRequest[] = [];
+    for (const name of names) requests.push(...getVoiceResourcePlan(name, getPlayerVoiceGender(name), state.initialLives));
+    const missing = requests.filter(request => !playerAudioBank.has(getVoiceClipKey(request)));
+    isGeneratingResources = true;
+    generatedSignature = null;
+    renderUI();
+    let completed = 0;
+    try {
+      // Keep synthesis bounded; never declare resources ready after a timeout or failed clip.
+      for (let i = 0; i < missing.length; i += 6) {
+        turnStatus.textContent = `🎙️ Preparando voces de participantes: ${completed}/${missing.length} audios...`;
+        generateMainBtn.textContent = `⏳ GENERANDO (${completed}/${missing.length})...`;
+        sidebarGenerateBtn.textContent = generateMainBtn.textContent;
+        const batch = missing.slice(i, i + 6);
+        const results = await Promise.allSettled(batch.map(loadSingleAudioResource));
+        results.forEach((result, index) => {
+          if (result.status === 'fulfilled') {
+            playerAudioBank.set(getVoiceClipKey(batch[index]), result.value);
+            completed++;
+          }
+        });
+        const failed = results.find(result => result.status === 'rejected');
+        if (failed?.status === 'rejected') throw failed.reason;
+      }
+      if (getParticipantsSignature(state.participants) === targetSig && voicePreparationSignature() === optionsSig) {
+        generatedSignature = targetSig;
+        turnStatus.textContent = `✅ Voces de ${names.length} participantes listas. La narración genérica ya está preparada al iniciar.`;
+      } else {
+        turnStatus.textContent = '⚠️ Cambió la lista o el tratamiento de voz. Volvé a generar los recursos.';
+      }
+    } catch (error) {
+      turnStatus.textContent = `⚠️ ${error instanceof Error ? error.message : 'Falló la generación'}. Volvé a intentar; se conservan los audios listos.`;
+    } finally {
+      isGeneratingResources = false;
+      renderUI();
+    }
+  }
+
+  function playPreparedVoice(request: VoiceRequest, onEndedCallback?: () => void) {
+    if (activeVoiceAudio) {
+      activeVoiceAudio.onended = null;
+      activeVoiceAudio.onerror = null;
+      activeVoiceAudio.pause();
+      activeVoiceAudio.currentTime = 0;
+    }
+    window.speechSynthesis?.cancel();
+    if (voiceVolume <= 0) { onEndedCallback?.(); return; }
+    const key = getVoiceClipKey(request);
+    const audio = playerAudioBank.get(key) ?? genericAudioBank.get(key) ?? new Audio(voiceUrl(request));
+    activeVoiceAudio = audio;
+    audio.volume = voiceVolume;
+    audio.currentTime = 0;
+    let finished = false;
+    let fallingBack = false;
+    const done = () => {
+      if (finished || activeVoiceAudio !== audio) return;
+      finished = true;
+      audio.onended = null;
+      audio.onerror = null;
+      onEndedCallback?.();
+    };
+    const fallback = () => {
+      if (finished || fallingBack || activeVoiceAudio !== audio) return;
+      fallingBack = true;
+      audio.pause();
+      audio.onended = null;
+      audio.onerror = null;
+      if (!('speechSynthesis' in window)) { done(); return; }
+      const utter = new SpeechSynthesisUtterance(buildVoicePhrase(request));
+      utter.lang = request.event === 'game-over' ? 'en-US' : 'es-MX';
+      utter.volume = voiceVolume;
+      utter.pitch = 0.5;
+      utter.rate = 0.98;
+      utter.onend = done;
+      utter.onerror = done;
+      window.speechSynthesis.speak(utter);
+    };
+    audio.onended = done;
+    audio.onerror = fallback;
+    audio.play().catch(fallback);
+  }
+
+  function playPlayerOutcomeVoice(
+    playerName: string,
+    event: VoiceEvent,
+    onEndedCallback?: () => void,
+    remainingLives?: number,
+    plural = false
+  ) {
+    const pickerKey = `${normalizeVoiceName(playerName)}:${event}`;
+    let pick = outcomeVariantPickers.get(pickerKey);
+    if (!pick) {
+      pick = createShuffledPicker(Array.from({ length: voiceVariantCount(event) }, (_, i) => i));
+      outcomeVariantPickers.set(pickerKey, pick);
+    }
+    playPreparedVoice({ name: playerName, event, gender: getPlayerVoiceGender(playerName), remainingLives, variant: pick(), plural }, onEndedCallback);
+  }
+
+  function playWinnersAnnouncementVoice() {
+    if (hasPlayedWinnerVoiceThisRound || !state.isGameOver || state.winners.length === 0) return;
+    hasPlayedWinnerVoiceThisRound = true;
+    let index = 0;
+    const announceNext = () => {
+      if (finalePhase !== 'winners' || index >= state.winners.length) return;
+      playPlayerOutcomeVoice(state.winners[index++].name, 'win', announceNext);
+    };
+    announceNext();
+  }
+
+  const canvas = document.getElementById('roulette-canvas') as HTMLCanvasElement;
+  const ctx = canvas.getContext('2d')!;
+  const participantsInput = document.getElementById('participants-input') as HTMLTextAreaElement;
+  const livesSelect = document.getElementById('lives-select') as HTMLSelectElement;
+  const winnersSelect = document.getElementById('winners-select') as HTMLSelectElement;
+  const spinBtn = document.getElementById('spin-btn') as HTMLButtonElement;
+  const shotgunBtn = document.getElementById('shotgun-btn') as HTMLButtonElement;
+  const generateMainBtn = document.getElementById('generate-main-btn') as HTMLButtonElement;
+  const sidebarGenerateBtn = document.getElementById('sidebar-generate-btn') as HTMLButtonElement;
+  const btnImportDiscord = document.getElementById('btn-import-discord') as HTMLButtonElement;
+  const kickKeywordInput = document.getElementById('kick-keyword-input') as HTMLInputElement;
+  const kickStatusBadge = document.getElementById('kick-status-badge') as HTMLElement;
+  const btnKickStart = document.getElementById('btn-kick-start') as HTMLButtonElement;
+  const btnKickStop = document.getElementById('btn-kick-stop') as HTMLButtonElement;
+  const finishGameBtn = document.getElementById('finish-game-btn') as HTMLButtonElement;
+  const centerSpinBtn = document.getElementById('center-spin-btn') as HTMLButtonElement;
+  const shuffleBtn = document.getElementById('shuffle-btn') as HTMLButtonElement;
+  const resetBtn = document.getElementById('reset-btn') as HTMLButtonElement;
+  const rosterList = document.getElementById('roster-list') as HTMLUListElement;
+  const rosterSummary = document.getElementById('roster-summary') as HTMLElement;
+  const statTurn = document.getElementById('stat-turn') as HTMLElement;
+  const statAlive = document.getElementById('stat-alive') as HTMLElement;
+  const statWinnersGoal = document.getElementById('stat-winners-goal') as HTMLElement;
+  const statSlices = document.getElementById('stat-slices') as HTMLElement;
+  const turnStatus = document.getElementById('turn-status') as HTMLElement;
+  const daggerPointer = document.getElementById('dagger-pointer') as HTMLElement;
+  const wheelOuterRing = document.getElementById('wheel-outer-ring') as HTMLElement;
+  const wheelWrapper = document.getElementById('wheel-wrapper') as HTMLElement;
+  const spinFrame = document.getElementById('spin-frame') as HTMLImageElement;
+  const arenaRoot = document.getElementById('arena-root') as HTMLElement;
+
+  const woundBanner = document.getElementById('wound-banner') as HTMLElement;
+  const woundText = document.getElementById('wound-text') as HTMLElement;
+
+  const murderModal = document.getElementById('murder-modal') as HTMLElement;
+  const murderGif = document.getElementById('murder-gif') as HTMLImageElement;
+  const murderVictimName = document.getElementById('murder-victim-name') as HTMLElement;
+  const winnerModal = document.getElementById('winner-modal') as HTMLElement;
+  const winnerTitle = document.getElementById('winner-title') as HTMLElement;
+  const winnerMessage = document.getElementById('winner-message') as HTMLElement;
+  const winnerFinishBtn = document.getElementById('winner-finish-btn') as HTMLButtonElement;
+  const winnersNames = document.getElementById('winners-names') as HTMLElement;
+  const murderCloseBtn = document.getElementById('murder-close-btn') as HTMLButtonElement;
+
+  const nukeModal = document.getElementById('nuke-modal') as HTMLElement;
+  const nukeGif = document.getElementById('nuke-gif') as HTMLImageElement;
+  const nukeVictimNames = document.getElementById('nuke-victim-names') as HTMLElement;
+  const nukeCloseBtn = document.getElementById('nuke-close-btn') as HTMLButtonElement;
+
+  const rosterModal = document.getElementById('roster-modal') as HTMLElement;
+  const openRosterModalBtn = document.getElementById('open-roster-modal-btn') as HTMLButtonElement;
+  const sidebarRosterModalBtn = document.getElementById('sidebar-roster-modal-btn') as HTMLButtonElement;
+  const closeRosterModalBtn = document.getElementById('close-roster-modal-btn') as HTMLButtonElement;
+  const rosterModalGrid = document.getElementById('roster-modal-grid') as HTMLUListElement;
+  const rosterModalCounter = document.getElementById('roster-modal-counter') as HTMLElement;
+
+  const welcomeModal = document.getElementById('welcome-modal') as HTMLElement;
+  const welcomeEnterBtn = document.getElementById('welcome-enter-btn') as HTMLButtonElement;
+  const youtubeMusicPlayer = document.getElementById('youtube-music-player') as HTMLElement;
+  const musicStatus = document.getElementById('music-status') as HTMLElement;
+  const volMusicInput = document.getElementById('vol-music') as HTMLInputElement;
+  const volVoiceInput = document.getElementById('vol-voice') as HTMLInputElement;
+  const volSfxInput = document.getElementById('vol-sfx') as HTMLInputElement;
+  const bloodCanvas = document.getElementById('blood-canvas') as HTMLCanvasElement;
+  const bloodTitleAnchor = document.getElementById('blood-title-anchor') as HTMLElement;
+  const bloodQuestionAnchor = document.getElementById('blood-question-anchor') as HTMLElement;
+  let hasPlayedWinnerVoiceThisRound = false;
+  let finalePhase: 'playing' | 'elimination' | 'winners' | 'threat' | 'game-over' = 'playing';
+  let bloodAnimActive = true;
+
+  let musicVolume = Number(volMusicInput.value);
+  let voiceVolume = Number(volVoiceInput.value);
+  let sfxVolume = Number(volSfxInput.value);
+
+  const backgroundMusic = setupBackgroundMusic(youtubeMusicPlayer, musicVolume, musicStatus);
+
+  function ensureBackgroundMusic() {
+    backgroundMusic.setVolume(musicVolume);
+    backgroundMusic.play();
+  }
+
+  window.addEventListener('pointerdown', ensureBackgroundMusic, { passive: true });
+  window.addEventListener('keydown', ensureBackgroundMusic);
+
+  volMusicInput.addEventListener('input', () => {
+    musicVolume = Number(volMusicInput.value);
+    ensureBackgroundMusic();
+  });
+
+  volVoiceInput.addEventListener('input', () => {
+    voiceVolume = Number(volVoiceInput.value);
+    if (activeVoiceAudio) {
+      activeVoiceAudio.volume = voiceVolume;
+    }
+  });
+
+  volSfxInput.addEventListener('input', () => {
+    sfxVolume = Number(volSfxInput.value);
+  });
+
+  /**
+   * Realistic Viscous Arterial Blood Simulation on <canvas>:
+   * - Renders creeping viscous streams from the top edge and realistic droplets
+   *   that swell under surface tension along the bottom of the horror letters,
+   *   stretch a thin meniscus neck, detach, and fall with gravity + wet specular shine.
+   */
+  function initRealisticBloodCanvas() {
+    const bCtx = bloodCanvas.getContext('2d');
+    if (!bCtx) return;
+
+    interface BloodStream {
+      x: number;
+      width: number;
+      length: number;
+      maxLength: number;
+      speed: number;
+      wobbleSeed: number;
+    }
+
+    interface BloodDrop {
+      anchorX: number;
+      anchorY: number;
+      x: number;
+      y: number;
+      radius: number;
+      maxRadius: number;
+      growRate: number;
+      vy: number;
+      detached: boolean;
+      stretch: number;
+      alpha: number;
+      trail: { x: number; y: number; r: number }[];
+    }
+
+    const streams: BloodStream[] = [];
+    const drops: BloodDrop[] = [];
+
+    function resize() {
+      bloodCanvas.width = window.innerWidth;
+      bloodCanvas.height = window.innerHeight;
+      streams.length = 0;
+      const count = Math.max(18, Math.floor(window.innerWidth / 65));
+      for (let i = 0; i < count; i++) {
+        streams.push({
+          x: (i + 0.2 + Math.random() * 0.6) * (window.innerWidth / count),
+          width: 4 + Math.random() * 7,
+          length: 15 + Math.random() * 90,
+          maxLength: 80 + Math.random() * (window.innerHeight * 0.55),
+          speed: 0.12 + Math.random() * 0.35,
+          wobbleSeed: Math.random() * Math.PI * 2,
+        });
+      }
+    }
+
+    function spawnLetterDrop() {
+      const targets = [bloodTitleAnchor, bloodQuestionAnchor];
+      const el = targets[Math.floor(Math.random() * targets.length)];
+      if (!el) return;
+      const rect = el.getBoundingClientRect();
+      if (rect.width === 0) return;
+
+      const anchorX = rect.left + 16 + Math.random() * Math.max(10, rect.width - 32);
+      const anchorY = rect.bottom - 8;
+
+      drops.push({
+        anchorX,
+        anchorY,
+        x: anchorX,
+        y: anchorY,
+        radius: 1.4,
+        maxRadius: 4.5 + Math.random() * 3.2,
+        growRate: 0.045 + Math.random() * 0.04,
+        vy: 0,
+        detached: false,
+        stretch: 0,
+        alpha: 0.96,
+        trail: [],
+      });
+    }
+
+    resize();
+    window.addEventListener('resize', resize);
+    for (let i = 0; i < 9; i++) spawnLetterDrop();
+
+    function drawTeardrop(
+      c: CanvasRenderingContext2D,
+      x: number,
+      y: number,
+      r: number,
+      stretchY: number
+    ) {
+      c.save();
+      c.beginPath();
+      // Organic teardrop shape
+      c.moveTo(x, y - r - stretchY);
+      c.bezierCurveTo(
+        x + r * 1.15,
+        y - r * 0.2,
+        x + r * 1.05,
+        y + r,
+        x,
+        y + r
+      );
+      c.bezierCurveTo(
+        x - r * 1.05,
+        y + r,
+        x - r * 1.15,
+        y - r * 0.2,
+        x,
+        y - r - stretchY
+      );
+      c.closePath();
+
+      // Deep realistic arterial-venous blood gradient
+      const g = c.createRadialGradient(x - r * 0.3, y - r * 0.2, r * 0.1, x, y, r * 1.25);
+      g.addColorStop(0, '#9e0b14');
+      g.addColorStop(0.55, '#630207');
+      g.addColorStop(1, '#2b0002');
+      c.fillStyle = g;
+      c.shadowColor = 'rgba(0, 0, 0, 0.75)';
+      c.shadowBlur = 4;
+      c.shadowOffsetY = 2;
+      c.fill();
+
+      // Wet specular highlight (key to realistic liquid blood!)
+      c.beginPath();
+      c.ellipse(x - r * 0.32, y - r * 0.15, Math.max(0.8, r * 0.18), Math.max(1.4, r * 0.38), -0.25, 0, Math.PI * 2);
+      c.fillStyle = 'rgba(255, 215, 215, 0.48)';
+      c.fill();
+      c.restore();
+    }
+
+    function renderBlood() {
+      if (!bloodAnimActive || ! bCtx) return;
+      bCtx.clearRect(0, 0, bloodCanvas.width, bloodCanvas.height);
+
+      // Top dark coagulated blood bar
+      const topGrad = bCtx.createLinearGradient(0, 0, 0, 22);
+      topGrad.addColorStop(0, '#1f0002');
+      topGrad.addColorStop(0.6, '#590206');
+      topGrad.addColorStop(1, 'rgba(65, 1, 4, 0)');
+      bCtx.fillStyle = topGrad;
+      bCtx.fillRect(0, 0, bloodCanvas.width, 22);
+
+      // Slow viscous wall streams
+      for (const s of streams) {
+        if (s.length < s.maxLength) {
+          s.length += s.speed;
+        } else if (Math.random() < 0.005) {
+          // Spawn a falling droplet from the tip of this stream
+          drops.push({
+            anchorX: s.x,
+            anchorY: s.length,
+            x: s.x,
+            y: s.length,
+            radius: s.width * 0.65,
+            maxRadius: s.width * 0.65,
+            growRate: 0,
+            vy: 0.4,
+            detached: true,
+            stretch: 3,
+            alpha: 0.95,
+            trail: [],
+          });
+        }
+
+        bCtx.save();
+        bCtx.beginPath();
+        bCtx.moveTo(s.x - s.width * 0.7, 0);
+        bCtx.quadraticCurveTo(
+          s.x + Math.sin(s.wobbleSeed) * 2.5,
+          s.length * 0.55,
+          s.x - s.width * 0.42,
+          s.length
+        );
+        bCtx.arc(s.x, s.length, s.width * 0.48, Math.PI, 0, true);
+        bCtx.quadraticCurveTo(
+          s.x + Math.sin(s.wobbleSeed) * 2.5 + s.width * 0.4,
+          s.length * 0.55,
+          s.x + s.width * 0.7,
+          0
+        );
+        bCtx.closePath();
+
+        const sg = bCtx.createLinearGradient(s.x - s.width, 0, s.x + s.width, 0);
+        sg.addColorStop(0, '#2e0003');
+        sg.addColorStop(0.38, '#7d050b');
+        sg.addColorStop(0.75, '#470104');
+        sg.addColorStop(1, '#1f0002');
+        bCtx.fillStyle = sg;
+        bCtx.fill();
+
+        // Thin wet reflection line along stream
+        bCtx.beginPath();
+        bCtx.moveTo(s.x - s.width * 0.2, 6);
+        bCtx.lineTo(s.x - s.width * 0.15, Math.max(8, s.length - 4));
+        bCtx.strokeStyle = 'rgba(255, 195, 195, 0.24)';
+        bCtx.lineWidth = 1.1;
+        bCtx.stroke();
+        bCtx.restore();
+      }
+
+      // Maintain letter droplets
+      if (drops.length < 16 && Math.random() < 0.14) {
+        spawnLetterDrop();
+      }
+
+      for (let i = drops.length - 1; i >= 0; i--) {
+        const d = drops[i];
+        if (!d.detached) {
+          // Swell slowly at the bottom edge of the letter
+          d.radius += d.growRate;
+          const progress = d.radius / d.maxRadius;
+          if (progress > 0.72) {
+            d.stretch = (progress - 0.72) * 26;
+            d.y = d.anchorY + d.stretch * 0.65;
+          }
+          // Draw viscous meniscus neck connecting drop to letter
+          if (d.stretch > 0.5) {
+            bCtx.save();
+            bCtx.beginPath();
+            bCtx.moveTo(d.anchorX - d.radius * 0.65, d.anchorY);
+            bCtx.quadraticCurveTo(d.anchorX, d.anchorY + (d.y - d.anchorY) * 0.5, d.x - d.radius * 0.3, d.y);
+            bCtx.lineTo(d.x + d.radius * 0.3, d.y);
+            bCtx.quadraticCurveTo(d.anchorX, d.anchorY + (d.y - d.anchorY) * 0.5, d.anchorX + d.radius * 0.65, d.anchorY);
+            bCtx.closePath();
+            bCtx.fillStyle = '#5c0207';
+            bCtx.fill();
+            bCtx.restore();
+          }
+          if (d.radius >= d.maxRadius) {
+            d.detached = true;
+            d.vy = 0.65;
+          }
+        } else {
+          // Free-fall under gravity with viscous trail
+          d.vy += 0.22;
+          d.y += d.vy;
+          d.stretch = Math.min(12, d.vy * 1.35);
+          if (Math.random() < 0.45) {
+            d.trail.push({ x: d.x, y: d.y - d.radius, r: Math.max(1.1, d.radius * 0.24) });
+            if (d.trail.length > 7) d.trail.shift();
+          }
+        }
+
+        // Draw faint wet trail micro-beads
+        for (const t of d.trail) {
+          bCtx.beginPath();
+          bCtx.arc(t.x, t.y, t.r, 0, Math.PI * 2);
+          bCtx.fillStyle = 'rgba(110, 3, 9, 0.55)';
+          bCtx.fill();
+        }
+
+        drawTeardrop(bCtx, d.x, d.y, d.radius, d.stretch);
+
+        if (d.y - d.radius > bloodCanvas.height + 30) {
+          drops.splice(i, 1);
+        }
+      }
+
+      requestAnimationFrame(renderBlood);
+    }
+
+    requestAnimationFrame(renderBlood);
+  }
+
+  let state: GameState = createGameState(
+    participantsInput.value,
+    Number(livesSelect.value),
+    Number(winnersSelect.value)
+  );
+  let currentRotation = 0; // radians
+  let isSpinning = false;
+  let isShuffling = false;
+  let lastGifIndex = -1;
+  let woundTimer: ReturnType<typeof setTimeout> | null = null;
+  let highlightedSliceIndex: number | null = null;
+
+  // Web Audio synthesizer for dark arcade clicks, shuffle whoosh, and assassination impact
+  let audioCtx: AudioContext | null = null;
+  function getAudioContext(): AudioContext | null {
+    if (typeof window === 'undefined') return null;
+    if (!audioCtx) {
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      if (AudioCtx) audioCtx = new AudioCtx();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') {
+      audioCtx.resume().catch(() => {});
+    }
+    return audioCtx;
+  }
+
+  function playTickSound(pitchFactor = 1) {
+    if (sfxVolume <= 0) return;
+    const ctxAudio = getAudioContext();
+    if (!ctxAudio) return;
+    const osc = ctxAudio.createOscillator();
+    const gain = ctxAudio.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(480 * pitchFactor, ctxAudio.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(130, ctxAudio.currentTime + 0.04);
+    gain.gain.setValueAtTime(0.085 * sfxVolume, ctxAudio.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.0005, ctxAudio.currentTime + 0.04);
+    osc.connect(gain);
+    gain.connect(ctxAudio.destination);
+    osc.start();
+    osc.stop(ctxAudio.currentTime + 0.045);
+  }
+
+  function playShuffleSound() {
+    if (sfxVolume <= 0) return;
+    const ctxAudio = getAudioContext();
+    if (!ctxAudio) return;
+    const now = ctxAudio.currentTime;
+    for (let i = 0; i < 6; i++) {
+      const osc = ctxAudio.createOscillator();
+      const gain = ctxAudio.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(260 + i * 75, now + i * 0.06);
+      osc.frequency.exponentialRampToValueAtTime(520 + i * 50, now + i * 0.06 + 0.055);
+      gain.gain.setValueAtTime(0.07 * sfxVolume, now + i * 0.06);
+      gain.gain.exponentialRampToValueAtTime(0.0005, now + i * 0.06 + 0.06);
+      osc.connect(gain);
+      gain.connect(ctxAudio.destination);
+      osc.start(now + i * 0.06);
+      osc.stop(now + i * 0.06 + 0.065);
+    }
+  }
+
+  function playWoundSound() {
+    if (sfxVolume <= 0) return;
+    const ctxAudio = getAudioContext();
+    if (!ctxAudio) return;
+    const osc = ctxAudio.createOscillator();
+    const gain = ctxAudio.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(220, ctxAudio.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(65, ctxAudio.currentTime + 0.28);
+    gain.gain.setValueAtTime(0.16 * sfxVolume, ctxAudio.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.0005, ctxAudio.currentTime + 0.3);
+    osc.connect(gain);
+    gain.connect(ctxAudio.destination);
+    osc.start();
+    osc.stop(ctxAudio.currentTime + 0.31);
+  }
+
+  function playAssassinationSound() {
+    if (sfxVolume <= 0) return;
+    const ctxAudio = getAudioContext();
+    if (!ctxAudio) return;
+    const now = ctxAudio.currentTime;
+    [130, 98, 65].forEach((freq, idx) => {
+      const osc = ctxAudio.createOscillator();
+      const gain = ctxAudio.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(freq, now + idx * 0.09);
+      osc.frequency.exponentialRampToValueAtTime(32, now + idx * 0.09 + 0.55);
+      gain.gain.setValueAtTime(0.2 * sfxVolume, now + idx * 0.09);
+      gain.gain.exponentialRampToValueAtTime(0.0005, now + idx * 0.09 + 0.58);
+      osc.connect(gain);
+      gain.connect(ctxAudio.destination);
+      osc.start(now + idx * 0.09);
+      osc.stop(now + idx * 0.09 + 0.6);
+    });
+  }
+
+  function playNuclearExplosionSound() {
+    if (sfxVolume <= 0) return;
+    const ctxAudio = getAudioContext();
+    if (!ctxAudio) return;
+    const now = ctxAudio.currentTime;
+
+    // Short alarm siren + deep nuclear detonation rumble
+    const siren = ctxAudio.createOscillator();
+    const sirenGain = ctxAudio.createGain();
+    siren.type = 'sawtooth';
+    siren.frequency.setValueAtTime(440, now);
+    siren.frequency.linearRampToValueAtTime(880, now + 0.25);
+    siren.frequency.linearRampToValueAtTime(320, now + 0.5);
+    sirenGain.gain.setValueAtTime(0.18 * sfxVolume, now);
+    sirenGain.gain.exponentialRampToValueAtTime(0.005, now + 0.52);
+    siren.connect(sirenGain);
+    sirenGain.connect(ctxAudio.destination);
+    siren.start(now);
+    siren.stop(now + 0.55);
+
+    [90, 58, 42, 28].forEach((freq, idx) => {
+      const osc = ctxAudio.createOscillator();
+      const gain = ctxAudio.createGain();
+      osc.type = idx % 2 === 0 ? 'sawtooth' : 'triangle';
+      osc.frequency.setValueAtTime(freq, now + 0.35);
+      osc.frequency.exponentialRampToValueAtTime(16, now + 1.65);
+      gain.gain.setValueAtTime(0.25 * sfxVolume, now + 0.35);
+      gain.gain.exponentialRampToValueAtTime(0.0005, now + 1.7);
+      osc.connect(gain);
+      gain.connect(ctxAudio.destination);
+      osc.start(now + 0.35);
+      osc.stop(now + 1.72);
+    });
+  }
+
+  function pickRandomCartoonGif(): string {
+    if (gifDeck.length === 0) {
+      gifDeck = [...CARTOON_GIFS];
+      for (let i = gifDeck.length - 1; i > 0; i--) {
+        const j = Math.floor(cryptoRandomFloat() * (i + 1));
+        [gifDeck[i], gifDeck[j]] = [gifDeck[j], gifDeck[i]];
+      }
+      if (lastGifIndex >= 0 && gifDeck[gifDeck.length - 1] === CARTOON_GIFS[lastGifIndex]) {
+        [gifDeck[0], gifDeck[gifDeck.length - 1]] = [gifDeck[gifDeck.length - 1], gifDeck[0]];
+      }
+    }
+    const chosen = gifDeck.pop()!;
+    lastGifIndex = CARTOON_GIFS.indexOf(chosen);
+    return chosen;
+  }
+
+  function drawWheel(slices: WheelSlice[], rotation: number) {
+    const w = canvas.width;
+    const h = canvas.height;
+    const cx = w / 2;
+    const cy = h / 2;
+    const radius = Math.min(cx, cy) - 28;
+
+    ctx.clearRect(0, 0, w, h);
+
+    // Outer forged iron & brushed gunmetal bezel
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius + 22, 0, Math.PI * 2);
+    const rimGrad = ctx.createRadialGradient(cx, cy, radius - 4, cx, cy, radius + 24);
+    rimGrad.addColorStop(0, '#0b0e14');
+    rimGrad.addColorStop(0.45, '#262f40');
+    rimGrad.addColorStop(0.8, '#131822');
+    rimGrad.addColorStop(1, '#334155');
+    ctx.fillStyle = rimGrad;
+    ctx.fill();
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = 'rgba(203, 213, 225, 0.32)';
+    ctx.stroke();
+
+    // 24 metallic rivets around the forged iron rim
+    const rivetCount = 24;
+    for (let i = 0; i < rivetCount; i++) {
+      const a = (i * Math.PI * 2) / rivetCount;
+      const rx = cx + Math.cos(a) * (radius + 11);
+      const ry = cy + Math.sin(a) * (radius + 11);
+      ctx.beginPath();
+      ctx.arc(rx, ry, 3.2, 0, Math.PI * 2);
+      ctx.fillStyle = '#94a3b8';
+      ctx.fill();
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = '#090d14';
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    if (slices.length === 0) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+      ctx.fillStyle = state.nuked ? '#140c08' : '#0f131c';
+      ctx.fill();
+      ctx.fillStyle = state.nuked ? '#facc15' : '#94a3b8';
+      ctx.font = '800 24px Outfit, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(
+        state.nuked ? '☢️ AQUÍ NO SOBREVIVE NADIE ☢️' : 'SIN PARTICIPANTES EN LA RULETA',
+        cx,
+        cy - 85
+      );
+      ctx.restore();
+      return;
+    }
+
+    const arc = (Math.PI * 2) / slices.length;
+
+    slices.forEach((slice, index) => {
+      const startAngle = rotation + index * arc - Math.PI / 2;
+      const endAngle = startAngle + arc;
+      const isHighlighted = highlightedSliceIndex === index;
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.arc(cx, cy, radius, startAngle, endAngle);
+      ctx.closePath();
+
+      const grad = ctx.createRadialGradient(cx, cy, radius * 0.14, cx, cy, radius);
+      grad.addColorStop(0, '#090c12');
+      grad.addColorStop(0.35, isHighlighted ? '#e2e8f0' : shadeColor(slice.color, 8));
+      grad.addColorStop(0.85, isHighlighted ? slice.color : shadeColor(slice.color, -18));
+      grad.addColorStop(1, '#0b0f17');
+      ctx.fillStyle = grad;
+      ctx.fill();
+
+      ctx.lineWidth = isHighlighted ? 3.5 : slices.length > 30 ? 1.2 : 2;
+      ctx.strokeStyle = isHighlighted ? '#f8fafc' : '#1e293b';
+      ctx.stroke();
+
+      // Draw text along slice radius
+      ctx.translate(cx, cy);
+      ctx.rotate(startAngle + arc / 2);
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+
+      const fontSize =
+        slices.length > 35 ? 12 : slices.length > 22 ? 15 : slices.length > 12 ? 18 : 21;
+      ctx.font = `700 ${fontSize}px Outfit, sans-serif`;
+      ctx.fillStyle = isHighlighted ? '#09090f' : '#f1f5f9';
+      ctx.shadowColor = isHighlighted ? 'rgba(255,255,255,0.5)' : 'rgba(0, 0, 0, 0.92)';
+      ctx.shadowBlur = 5;
+
+      const maxChars = slices.length > 25 ? 12 : 16;
+      const label =
+        slice.name.length > maxChars ? slice.name.slice(0, maxChars - 1) + '…' : slice.name;
+      ctx.fillText(label, radius - 24, 0);
+
+      // Steel peg on slice boundary
+      ctx.rotate(-arc / 2);
+      ctx.beginPath();
+      ctx.arc(radius - 6, 0, slices.length > 30 ? 2.5 : 4, 0, Math.PI * 2);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fill();
+      ctx.lineWidth = 1;
+      ctx.strokeStyle = '#090d14';
+      ctx.stroke();
+
+      ctx.restore();
+    });
+  }
+
+  function shadeColor(hex: string, percent: number): string {
+    const num = parseInt(hex.replace('#', ''), 16);
+    const amt = Math.round(2.55 * percent);
+    const R = Math.max(0, Math.min(255, (num >> 16) + amt));
+    const G = Math.max(0, Math.min(255, ((num >> 8) & 0x00ff) + amt));
+    const B = Math.max(0, Math.min(255, (num & 0x0000ff) + amt));
+    return `#${((1 << 24) + (R << 16) + (G << 8) + B).toString(16).slice(1)}`;
+  }
+
+  function renderUI() {
+    const aliveParticipants = state.participants.filter((p) => !p.eliminated);
+    const aliveCount = aliveParticipants.length;
+
+    statTurn.textContent = String(state.turn);
+    statAlive.textContent = `${aliveCount}/${state.participants.length}`;
+    statWinnersGoal.textContent = `${state.winnersCount} 🏆`;
+    statSlices.textContent = String(state.slices.length);
+    rosterSummary.textContent = `${aliveCount} vivos · ${state.participants.length - aliveCount} 💀`;
+
+    // Sort participants: fewest lives -> most lives, and alphabetically on ties!
+    const sortedRoster = sortParticipantsForRoster(state.participants);
+
+    rosterList.innerHTML = '';
+    for (const p of sortedRoster) {
+      const isWinner = state.isGameOver && finalePhase !== 'elimination' && !p.eliminated;
+      const li = document.createElement('li');
+      li.className = `roster-item ${p.eliminated ? 'is-dead' : ''} ${isWinner ? 'is-winner' : ''}`;
+
+      const badge = document.createElement('span');
+      badge.className = 'roster-color';
+      badge.style.backgroundColor = p.eliminated ? '#3f3f5a' : p.color;
+
+      const nameEl = document.createElement('span');
+      nameEl.className = 'roster-name';
+      nameEl.textContent = isWinner ? `🏆 ${p.name}` : p.name;
+
+      const livesEl = document.createElement('span');
+      livesEl.className = 'roster-lives';
+      if (p.eliminated) {
+        livesEl.innerHTML = `<span class="dead-tag">💀 0 ❤️</span>`;
+      } else {
+        const fullHearts = '❤️'.repeat(p.lives);
+        const lostHearts = '🖤'.repeat(Math.max(0, p.maxLives - p.lives));
+        livesEl.textContent = `${fullHearts}${lostHearts}`;
+      }
+
+      li.append(badge, nameEl, livesEl);
+      rosterList.appendChild(li);
+    }
+
+    renderFullscreenRosterModal();
+
+    const busy = isSpinning || isShuffling || isGeneratingResources || isImportingDiscord || isCollectingKick || finalePhase !== 'playing';
+    resetBtn.disabled = busy || finalePhase === 'threat';
+    participantsInput.disabled = busy;
+    livesSelect.disabled = busy;
+    winnersSelect.disabled = busy;
+    if (btnImportDiscord) {
+      btnImportDiscord.disabled = busy;
+    }
+    if (kickKeywordInput) {
+      kickKeywordInput.disabled = busy || isCollectingKick;
+    }
+    if (btnKickStart) {
+      btnKickStart.disabled = busy && !isCollectingKick;
+    }
+    if (btnKickStop) {
+      btnKickStop.disabled = !isCollectingKick;
+    }
+    const resourcesReady = canStartSpin(state, generatedSignature, isGeneratingResources);
+    const needsResources =
+      !state.isGameOver && state.slices.length > 0 && !resourcesReady;
+    const canSpin = !busy && resourcesReady;
+    const readyToNuke = finalePhase === 'winners' && !state.nuked;
+
+    generateMainBtn.classList.toggle('hidden', !needsResources);
+    generateMainBtn.disabled = busy || state.participants.length === 0;
+    if (!isGeneratingResources) {
+      generateMainBtn.textContent = '🎙️ GENERAR RECURSOS';
+    }
+
+    sidebarGenerateBtn.disabled = busy || state.participants.length === 0 || !needsResources;
+    sidebarGenerateBtn.classList.toggle('is-ready', !needsResources && state.participants.length > 0);
+    if (!isGeneratingResources) {
+      sidebarGenerateBtn.textContent = needsResources
+        ? '🎙️ GENERAR RECURSOS DE VOZ'
+        : '✅ RECURSOS DE VOZ LISTOS';
+    }
+
+    shotgunBtn.disabled = busy || state.isGameOver || state.slices.length === 0;
+    spinBtn.disabled = !canSpin;
+    spinBtn.classList.toggle('hidden', needsResources || readyToNuke);
+    finishGameBtn.classList.add('hidden');
+
+    centerSpinBtn.disabled = !canSpin && !readyToNuke && !needsResources;
+    const centerIcon = centerSpinBtn.querySelector('.center-icon') as HTMLElement;
+    const centerText = centerSpinBtn.querySelector('.center-text') as HTMLElement;
+    if (readyToNuke) {
+      centerIcon.textContent = '🏆';
+      centerText.textContent = 'FINALIZAR';
+      centerSpinBtn.classList.remove('center-btn-nuke', 'center-btn-locked');
+    } else if (needsResources) {
+      centerIcon.textContent = isGeneratingResources ? '⏳' : '🎙️';
+      centerText.textContent = isGeneratingResources ? 'CARGANDO' : 'GENERAR';
+      centerSpinBtn.classList.add('center-btn-locked');
+      centerSpinBtn.classList.remove('center-btn-nuke');
+    } else {
+      centerIcon.textContent = '🔪';
+      centerText.textContent = 'GIRAR';
+      centerSpinBtn.classList.remove('center-btn-nuke', 'center-btn-locked');
+    }
+
+    shuffleBtn.disabled = busy || state.slices.length < 2 || state.isGameOver;
+
+    drawWheel(state.slices, currentRotation);
+  }
+
+  function reloadFromInputs() {
+    if (isSpinning || isShuffling || isGeneratingResources || isImportingDiscord || (typeof isCollectingKick !== 'undefined' && isCollectingKick) || finalePhase === 'threat') return;
+    finalePhase = 'playing';
+    winnerModal.classList.add('hidden');
+    murderModal.classList.add('hidden');
+    nukeModal.classList.add('hidden');
+    if (activeVoiceAudio) {
+      activeVoiceAudio.onended = null;
+      activeVoiceAudio.onerror = null;
+      activeVoiceAudio.pause();
+    }
+    window.speechSynthesis?.cancel();
+    const raw = participantsInput.value;
+    const lives = Number(livesSelect.value);
+    if (lives !== state.initialLives) generatedSignature = null;
+    const winners = Number(winnersSelect.value);
+    state = createGameState(raw, lives, winners);
+    currentRotation = 0;
+    highlightedSliceIndex = null;
+    hasPlayedWinnerVoiceThisRound = false;
+    hideWoundBanner();
+
+    const resourcesReady = canStartSpin(state, generatedSignature, isGeneratingResources);
+    if (state.slices.length === 0) {
+      turnStatus.textContent = 'Escribí al menos un participante en la lista para activar la ruleta.';
+    } else if (!resourcesReady) {
+      turnStatus.innerHTML = `🎙️ Participantes cargados (${state.participants.length}). Presioná <strong>GENERAR RECURSOS</strong> para habilitar el giro.`;
+    } else {
+      turnStatus.textContent = `Ruleta lista: ${state.participants.length} jugadores · ${state.slices.length} sectores · Meta: ${state.winnersCount} ganador(es).`;
+    }
+    renderUI();
+  }
+
+  function updateWinnersGoalOnly() {
+    if (isSpinning || isShuffling || isImportingDiscord || isCollectingKick || finalePhase !== 'playing') return;
+    const newGoal = clampWinners(Number(winnersSelect.value));
+    const aliveParticipants = state.participants.filter((p) => !p.eliminated);
+    const reachedWinners =
+      state.turn > 0 &&
+      state.participants.length > 0 &&
+      aliveParticipants.length <= newGoal &&
+      aliveParticipants.length > 0;
+
+    state = {
+      ...state,
+      winnersCount: newGoal,
+      isGameOver: reachedWinners,
+      winners: reachedWinners ? aliveParticipants : [],
+    };
+
+    if (reachedWinners) {
+      showWinnerModal();
+    } else {
+      turnStatus.textContent = `Meta actualizada a ${newGoal} ganador(es).`;
+    }
+    renderUI();
+  }
+
+  function animateShuffle() {
+    if (isSpinning || isShuffling || isImportingDiscord || isCollectingKick || finalePhase !== 'playing' || state.slices.length < 2) return;
+
+    isShuffling = true;
+    highlightedSliceIndex = null;
+    hideWoundBanner();
+    playShuffleSound();
+    wheelOuterRing.classList.add('shuffling-ring');
+    turnStatus.textContent = '🔀 Mezclando sectores de la Ruleta de la Muerte...';
+    renderUI();
+
+    const duration = 560;
+    const startTime = performance.now();
+    const startRot = currentRotation;
+    let lastSwap = 0;
+
+    function step(now: number) {
+      const t = Math.min(1, (now - startTime) / duration);
+      // Quick back-and-forth vortex spin
+      const wave = Math.sin(t * Math.PI * 3) * (1 - t) * 1.35;
+      currentRotation = startRot + wave;
+
+      if (now - lastSwap > 85 && t < 0.88) {
+        lastSwap = now;
+        state = {
+          ...state,
+          slices: shuffleSlices(state.slices),
+        };
+      }
+
+      drawWheel(state.slices, currentRotation);
+
+      if (t < 1) {
+        requestAnimationFrame(step);
+      } else {
+        state = {
+          ...state,
+          slices: shuffleSlices(state.slices),
+        };
+        currentRotation = 0;
+        isShuffling = false;
+        wheelOuterRing.classList.remove('shuffling-ring');
+        turnStatus.textContent = '🔀 ¡Sectores mezclados aleatoriamente! Listo para girar.';
+        renderUI();
+      }
+    }
+
+    requestAnimationFrame(step);
+  }
+
+  function showWoundBanner(name: string, remainingLives: number) {
+    if (woundTimer) clearTimeout(woundTimer);
+    woundText.textContent = remainingLives === 1
+      ? `¡${name}, cuidado! Solo te queda UNA VIDA. La próxima puede ser la última... 🩸`
+      : `¡${name} recibió un corte! Le quedan ${remainingLives} vidas ❤️`;
+    woundBanner.classList.remove('hidden');
+    woundBanner.classList.remove('pop-anim');
+    void woundBanner.offsetWidth;
+    woundBanner.classList.add('pop-anim');
+
+    woundTimer = setTimeout(() => {
+      hideWoundBanner();
+    }, 3400);
+  }
+
+  function hideWoundBanner() {
+    woundBanner.classList.add('hidden');
+  }
+
+  function showMurderModal(victimName: string) {
+    document.getElementById('murder-title')!.textContent = '¡PERSONA ASESINADA!';
+    document.querySelector('.murder-kicker')!.textContent = 'SIN VIDAS RESTANTES · ELIMINACIÓN DEFINITIVA';
+    document.querySelector('.murder-victim-desc')!.textContent = 'ha perdido su última vida y fue ejecutado/a por la Ruleta de la Muerte.';
+    murderVictimName.textContent = victimName;
+    murderGif.src = pickRandomCartoonGif();
+
+    finalePhase = 'elimination';
+    murderCloseBtn.textContent = 'CONTINUAR';
+    renderUI();
+
+    murderModal.classList.remove('hidden');
+    arenaRoot.classList.add('screen-shake');
+    setTimeout(() => arenaRoot.classList.remove('screen-shake'), 650);
+  }
+
+  function showWinnerModal() {
+    if (!state.isGameOver || state.nuked || !state.winners.length) return;
+    finalePhase = 'winners';
+    winnersNames.textContent = state.winners.map(w => w.name).join(' · ');
+    winnerTitle.textContent = state.winners.length === 1 ? '¡TENEMOS GANADOR!' : '¡TENEMOS GANADORES!';
+    winnerMessage.textContent = 'Felicidades por sobrevivir a la Ruleta de la Muerte.';
+    winnerFinishBtn.disabled = false;
+    winnerFinishBtn.textContent = 'FINALIZAR JUEGO';
+    winnerModal.classList.remove('winner-threat', 'hidden');
+    turnStatus.textContent = '🏆 La ruleta tiene su veredicto.';
+    renderUI();
+    playWinnersAnnouncementVoice();
+    winnerFinishBtn.focus();
+  }
+
+  function continueAfterMurder() {
+    if (finalePhase !== 'elimination') return;
+    murderModal.classList.add('hidden');
+    if (state.isGameOver && state.winners.length > 0) {
+      showWinnerModal();
+    } else {
+      finalePhase = 'playing';
+      renderUI();
+      centerSpinBtn.focus();
+    }
+  }
+
+  function triggerNuclearFinale() {
+    if (isImportingDiscord || isCollectingKick || finalePhase !== 'winners' || !state.isGameOver || state.nuked) return;
+    finalePhase = 'threat';
+    winnerModal.classList.add('winner-threat');
+    winnerFinishBtn.disabled = true;
+    winnerFinishBtn.textContent = 'ESCUCHÁ EL VEREDICTO...';
+    winnerMessage.textContent = '¿PENSASTE QUE IBA A TERMINAR ACÁ?';
+    turnStatus.textContent = 'La casa todavía no terminó con ustedes.';
+    renderUI();
+    playPreparedVoice({ name: '', event: 'nuke' }, detonateFinale);
+  }
+
+  function detonateFinale() {
+    if (finalePhase !== 'threat' || state.nuked) return;
+    const lastSurvivors = state.winners.map(p => p.name);
+    finalePhase = 'game-over';
+    state = nukeAllSurvivors(state);
+    winnerModal.classList.add('hidden');
+    playNuclearExplosionSound();
+    nukeGif.src = NUKE_GIFS[nukeGifIndex++ % NUKE_GIFS.length];
+    nukeVictimNames.textContent = lastSurvivors.length
+      ? `💥 ${lastSurvivors.join(' · ')} — NADIE SOBREVIVIÓ 💥`
+      : '💥 EXTERMINIO TOTAL 💥';
+    arenaRoot.classList.add('nuke-flash', 'screen-shake');
+    setTimeout(() => arenaRoot.classList.remove('nuke-flash', 'screen-shake'), 900);
+    turnStatus.textContent = 'GAME OVER FOR EVERYONE. No quedan sobrevivientes.';
+    renderUI();
+    nukeModal.classList.remove('hidden');
+    playPreparedVoice({ name: '', event: 'game-over' }, playFinalLaugh);
+    nukeCloseBtn.focus();
+  }
+
+  function playFinalLaugh() {
+    if (finalePhase !== 'game-over' || voiceVolume <= 0) return;
+    finalLaughAudio.currentTime = 0;
+    finalLaughAudio.volume = voiceVolume;
+    activeVoiceAudio = finalLaughAudio;
+    finalLaughAudio.play().catch(() => {});
+  }
+
+  function closeNukeModal() {
+    nukeModal.classList.add('hidden');
+  }
+
+  function renderFullscreenRosterModal() {
+    const aliveCount = state.participants.filter((p) => !p.eliminated).length;
+    const deadCount = state.participants.length - aliveCount;
+    rosterModalCounter.textContent = `${aliveCount} VIVOS (MÁS → MENOS ❤️) · ${deadCount} ASESINADOS (POR ORDEN 💀)`;
+
+    const modalSorted = sortParticipantsForModal(state.participants);
+    rosterModalGrid.innerHTML = '';
+
+    let deadOrderRank = 1;
+    modalSorted.forEach((p, idx) => {
+      const isWinner = state.isGameOver && finalePhase !== 'elimination' && !p.eliminated;
+      const card = document.createElement('li');
+      card.className = `modal-participant-card ${p.eliminated ? 'is-dead' : ''} ${isWinner ? 'is-winner' : ''}`;
+
+      const rankBadge = document.createElement('span');
+      rankBadge.className = 'modal-rank-badge';
+      if (p.eliminated) {
+        rankBadge.textContent = `💀 #${deadOrderRank++}`;
+      } else {
+        rankBadge.textContent = `#${idx + 1}`;
+      }
+
+      const colorDot = document.createElement('span');
+      colorDot.className = 'modal-color-dot';
+      colorDot.style.backgroundColor = p.eliminated ? '#334155' : p.color;
+
+      const infoWrap = document.createElement('div');
+      infoWrap.className = 'modal-player-info';
+
+      const nameEl = document.createElement('span');
+      nameEl.className = 'modal-player-name';
+      nameEl.textContent = isWinner ? `🏆 ${p.name}` : p.name;
+
+      const subEl = document.createElement('span');
+      subEl.className = 'modal-player-sub';
+      if (p.eliminated) {
+        subEl.textContent = p.eliminatedAtTurn
+          ? `Asesinado en el turno #${p.eliminatedAtTurn}`
+          : 'Exterminado';
+      } else {
+        subEl.textContent = `${p.lives} de ${p.maxLives} vidas restantes`;
+      }
+      const voiceLabel = document.createElement('label');
+      voiceLabel.className = 'voice-gender-label';
+      voiceLabel.textContent = 'Tratamiento de voz: ';
+      const genderSelect = document.createElement('select');
+      genderSelect.className = 'voice-gender-choice';
+      genderSelect.setAttribute('aria-label', `Tratamiento de voz de ${p.name}`);
+      genderSelect.disabled = isSpinning || isShuffling || isGeneratingResources || isImportingDiscord || isCollectingKick;
+      const detected = resolveVoiceGender(p.name);
+      const detectedLabel = detected === 'feminine' ? 'femenino' : detected === 'masculine' ? 'masculino' : 'neutro';
+      for (const [value, text] of [
+        ['auto', `Automático (${detectedLabel})`], ['feminine', 'Femenino'], ['masculine', 'Masculino'], ['neutral', 'Neutro'],
+      ]) {
+        const option = document.createElement('option');
+        option.value = value;
+        option.textContent = text;
+        genderSelect.appendChild(option);
+      }
+      genderSelect.value = voiceGenderChoices.get(normalizeVoiceName(p.name)) ?? 'auto';
+      genderSelect.addEventListener('change', () => {
+        voiceGenderChoices.set(normalizeVoiceName(p.name), genderSelect.value as VoiceGenderChoice);
+        generatedSignature = null;
+        turnStatus.textContent = '🎙️ Tratamiento de voz actualizado. Generá los recursos para usar las nuevas frases.';
+        renderUI();
+      });
+      voiceLabel.appendChild(genderSelect);
+      infoWrap.append(nameEl, subEl, voiceLabel);
+
+      const heartsWrap = document.createElement('div');
+      heartsWrap.className = 'modal-player-hearts';
+      if (p.eliminated) {
+        heartsWrap.innerHTML = `<span class="modal-dead-pill">💀 ASESINADO</span>`;
+      } else {
+        const fullHearts = '❤️'.repeat(p.lives);
+        const lostHearts = '🖤'.repeat(Math.max(0, p.maxLives - p.lives));
+        heartsWrap.textContent = `${fullHearts}${lostHearts}`;
+      }
+
+      card.append(rankBadge, colorDot, infoWrap, heartsWrap);
+      rosterModalGrid.appendChild(card);
+    });
+  }
+
+  function openRosterModal() {
+    renderFullscreenRosterModal();
+    rosterModal.classList.remove('hidden');
+  }
+
+  function closeRosterModal() {
+    rosterModal.classList.add('hidden');
+  }
+
+  /**
+   * Evaluates the integrated 3-stage velocity profile for a randomized SpinPhysicsProfile.
+   */
+  function suspenseEaseOut(s: number, profile: SpinPhysicsProfile): number {
+    if (s <= 0) return 0;
+    if (s >= 1) return 1;
+
+    const { s1, s2, w1, w2, tailPower: p } = profile;
+    const w0 = 1.0;
+
+    const I1 = s1 * ((w0 + w1) / 2);
+    const I2 = (s2 - s1) * ((w1 + w2) / 2);
+    const I3 = (1 - s2) * (w2 / (p + 1));
+    const totalArea = I1 + I2 + I3;
+
+    if (s <= s1) {
+      const u = s / s1;
+      const area = s1 * (w0 * u + 0.5 * (w1 - w0) * u * u);
+      return area / totalArea;
+    }
+
+    if (s <= s2) {
+      const u = (s - s1) / (s2 - s1);
+      const area = I1 + (s2 - s1) * (w1 * u + 0.5 * (w2 - w1) * u * u);
+      return area / totalArea;
+    }
+
+    const u = (s - s2) / (1 - s2);
+    const area = I1 + I2 + (1 - s2) * (w2 / (p + 1)) * (1 - Math.pow(1 - u, p + 1));
+    return area / totalArea;
+  }
+
+  function showShotgunWeapon() {
+    const weapon = document.getElementById('shotgun-weapon')!;
+    weapon.hidden = false;
+    weapon.classList.remove('is-fired');
+    weapon.style.setProperty('--gun-aim', '0rad');
+  }
+
+  function fireShotgun() {
+    if (isSpinning || isShuffling || isGeneratingResources || isImportingDiscord || isCollectingKick || finalePhase !== 'playing' || state.isGameOver || !state.slices.length) return;
+    isSpinning = true;
+    hideWoundBanner();
+    highlightedSliceIndex = null;
+    renderUI();
+    turnStatus.textContent = '🔫 La ruleta gira… se está cargando el escopetazo.';
+    wheelWrapper.classList.add('is-spinning');
+    showShotgunWeapon();
+    const startRotation = currentRotation;
+    const duration = 3200 + cryptoRandomFloat() * 900;
+    const delta = (2 + cryptoRandomFloat()) * Math.PI * 2;
+    const started = performance.now();
+    let lastSlice = -1;
+    function suspense(now: number) {
+      const progress = Math.min(1, (now - started) / duration);
+      currentRotation = startRotation + delta * (1 - Math.pow(1 - progress, 3));
+      const slice = getSliceIndexAtRotation(currentRotation, state.slices.length);
+      if (slice !== lastSlice) {
+        lastSlice = slice;
+        playTickSound(1.1 - progress * .5);
+      }
+      drawWheel(state.slices, currentRotation);
+      if (progress > .75) turnStatus.textContent = '🔫 Un último movimiento…';
+      if (progress < 1) requestAnimationFrame(suspense);
+      else {
+        currentRotation = ((currentRotation % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+        wheelWrapper.classList.remove('is-spinning');
+        // Keep every control locked through the final suspense beat and the blast.
+        setTimeout(dischargeShotgun, 350);
+      }
+    }
+    requestAnimationFrame(suspense);
+  }
+
+  function dischargeShotgun() {
+    const pellets = generateShotgunPellets();
+    const result = applyShotgunBlast(state, pellets, currentRotation);
+    const weapon = document.getElementById('shotgun-weapon')!;
+    const target = pellets.reduce((sum, p) => ({ x: sum.x + p.x / pellets.length, y: sum.y + p.y / pellets.length }), { x: 0, y: 0 });
+    weapon.style.setProperty('--gun-aim', `${Math.atan2(target.x, 1.7 - target.y)}rad`);
+    weapon.classList.add('is-fired');
+    const overlay = document.createElement('canvas');
+    overlay.width = canvas.width;
+    overlay.height = canvas.height;
+    overlay.style.cssText = 'position:absolute;pointer-events:none;z-index:15';
+    // Align the effects with the canvas content, excluding the ring padding/border.
+    overlay.style.left = `${canvas.offsetLeft}px`;
+    overlay.style.top = `${canvas.offsetTop}px`;
+    overlay.style.width = `${canvas.clientWidth}px`;
+    overlay.style.height = `${canvas.clientHeight}px`;
+    canvas.parentElement!.appendChild(overlay);
+    const paint = overlay.getContext('2d')!;
+    const radius = canvas.width / 2 - 28;
+    const center = canvas.width / 2;
+    const audio = getAudioContext();
+    if (audio && sfxVolume > 0) {
+      const buffer = audio.createBuffer(1, Math.floor(audio.sampleRate * .7), audio.sampleRate);
+      const samples = buffer.getChannelData(0);
+      for (let i = 0; i < samples.length; i++) samples[i] = (Math.random() * 2 - 1) * Math.exp(-i / (audio.sampleRate * .08));
+      const noise = audio.createBufferSource();
+      noise.buffer = buffer;
+      const gain = audio.createGain();
+      gain.gain.value = .65 * sfxVolume;
+      noise.connect(gain).connect(audio.destination);
+      noise.start();
+    }
+    arenaRoot.classList.add('screen-shake');
+    turnStatus.textContent = '💥 ¡ESCOPETAZO!';
+    const started = performance.now();
+    function animateShot(now: number) {
+      const elapsed = now - started;
+      paint.clearRect(0, 0, overlay.width, overlay.height);
+      if (elapsed < 110) {
+        const flash = paint.createRadialGradient(center, overlay.height, 5, center, overlay.height, radius * 1.4);
+        flash.addColorStop(0, '#fff8d9'); flash.addColorStop(.2, '#ffac3266'); flash.addColorStop(1, '#ff6a0000');
+        paint.fillStyle = flash; paint.fillRect(0, 0, overlay.width, overlay.height);
+      }
+      for (const pellet of pellets) {
+        const x = center + pellet.x * radius;
+        const y = center + pellet.y * radius;
+        const travel = Math.min(1, elapsed / 130);
+        if (travel < 1) {
+          paint.strokeStyle = '#ffe4ab'; paint.lineWidth = 1.5;
+          paint.beginPath(); paint.moveTo(center + (x - center) * Math.max(0, travel - .22), overlay.height + (y - overlay.height) * Math.max(0, travel - .22));
+          paint.lineTo(center + (x - center) * travel, overlay.height + (y - overlay.height) * travel); paint.stroke();
+        } else {
+          paint.fillStyle = '#080605'; paint.shadowColor = '#ffd59a'; paint.shadowBlur = elapsed < 220 ? 12 : 0;
+          paint.beginPath(); paint.ellipse(x, y, 4, 5, pellet.x, 0, Math.PI * 2); paint.fill();
+          paint.strokeStyle = '#c3a487'; paint.lineWidth = 1; paint.stroke(); paint.shadowBlur = 0;
+          if (elapsed < 450) {
+            paint.strokeStyle = `rgba(255,190,100,${1 - (elapsed - 130) / 320})`;
+            for (let spark = 0; spark < 5; spark++) {
+              const a = spark * Math.PI * .4 + pellet.x;
+              const d = (elapsed - 130) * .08;
+              paint.beginPath(); paint.moveTo(x + Math.cos(a) * d, y + Math.sin(a) * d);
+              paint.lineTo(x + Math.cos(a) * (d + 5), y + Math.sin(a) * (d + 5)); paint.stroke();
+            }
+          }
+        }
+      }
+      if (elapsed < 1100) requestAnimationFrame(animateShot);
+      else {
+        overlay.remove();
+        weapon.hidden = true;
+        weapon.classList.remove('is-fired');
+        arenaRoot.classList.remove('screen-shake');
+        state = result.state;
+        isSpinning = false;
+        const names = result.victims.map(p => p.name);
+        showMurderModal(names.length ? names.join(' · ') : 'Nadie alcanzado');
+        document.getElementById('murder-title')!.textContent = 'RESULTADO DEL ESCOPETAZO';
+        document.querySelector('.murder-kicker')!.textContent = `${pellets.length} PERDIGONES · ${names.length} ELIMINADOS`;
+        document.querySelector('.murder-victim-desc')!.textContent = state.isGameOver && !state.winners.length
+          ? 'No quedó ningún superviviente.'
+          : names.length ? 'Todos los alcanzados perdieron sus vidas. Los demás continúan.' : 'El disparo no alcanzó a ningún participante.';
+        turnStatus.textContent = `💥 Escopetazo: ${names.length} eliminados en el turno #${state.turn}.`;
+      }
+    }
+    requestAnimationFrame(animateShot);
+  }
+
+  function spinWheel() {
+    if (
+      isSpinning ||
+      isShuffling ||
+      (typeof isImportingDiscord !== 'undefined' && isImportingDiscord) ||
+      (typeof isCollectingKick !== 'undefined' && isCollectingKick) ||
+      finalePhase !== 'playing' ||
+      !canStartSpin(state, generatedSignature, isGeneratingResources)
+    ) {
+      return;
+    }
+
+    isSpinning = true;
+    wheelWrapper.classList.add('is-spinning');
+    spinFrame.hidden = false;
+    highlightedSliceIndex = null;
+    hideWoundBanner();
+    renderUI();
+
+    const sliceCount = state.slices.length;
+
+    // Generate cryptographically random physical impulse & friction profile for this spin
+    const profile = generateRandomSpinProfile();
+    const startRotation = currentRotation;
+    const totalDelta = profile.totalRadians;
+    const duration = profile.durationMs;
+    const startTime = performance.now();
+    let lastTickSlice = -1;
+
+    const spinVariant = nextSpinVariant();
+    playPreparedVoice({ name: '', event: 'spin', variant: spinVariant });
+    turnStatus.textContent = `🔪 ${SPIN_PHRASES[spinVariant]}`;
+
+    function animate(now: number) {
+      const elapsed = Math.min(1, (now - startTime) / duration);
+      const eased = suspenseEaseOut(elapsed, profile);
+      currentRotation = startRotation + totalDelta * eased;
+
+      // Detect slice boundary passing under pointer for tick sound & pointer flick
+      const currentSliceUnderPointer = getSliceIndexAtRotation(currentRotation, sliceCount);
+      if (currentSliceUnderPointer !== lastTickSlice) {
+        lastTickSlice = currentSliceUnderPointer;
+        // Lower pitch slightly as the wheel slows down for extra tension
+        playTickSound(1.1 - elapsed * 0.35);
+        daggerPointer.classList.remove('dagger-tick');
+        void daggerPointer.offsetWidth;
+        daggerPointer.classList.add('dagger-tick');
+      }
+
+      drawWheel(state.slices, currentRotation);
+
+      if (elapsed < 1) {
+        requestAnimationFrame(animate);
+      } else {
+        spinFrame.hidden = true;
+        wheelWrapper.classList.remove('is-spinning');
+        // Resolve the winner purely from the final physical resting angle of the wheel!
+        const landedSliceIndex = getSliceIndexAtRotation(currentRotation, sliceCount);
+        highlightedSliceIndex = landedSliceIndex;
+        drawWheel(state.slices, currentRotation);
+        setTimeout(() => {
+          highlightedSliceIndex = null;
+          finishSpin(landedSliceIndex);
+        }, 450);
+      }
+    }
+
+    requestAnimationFrame(animate);
+  }
+
+  function finishSpin(hitSliceIndex: number) {
+    state = applySpinHit(state, hitSliceIndex);
+    isSpinning = false;
+    // Preserve physical wheel angle normalized to [0, 2*PI) instead of resetting to 0
+    currentRotation = ((currentRotation % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+
+    const outcome = state.lastOutcome;
+    renderUI();
+
+    if (!outcome) return;
+
+    if (outcome.assassinated) {
+      playAssassinationSound();
+      playPlayerOutcomeVoice(outcome.participantName, 'kill');
+      turnStatus.textContent = `💀 ${outcome.participantName} perdió su última vida en el turno #${outcome.turn}. La casa tiene una nueva víctima.`;
+      showMurderModal(outcome.participantName);
+    } else {
+      playWoundSound();
+      playPlayerOutcomeVoice(outcome.participantName, voiceEventForHit(outcome.remainingLives), undefined, outcome.remainingLives);
+      arenaRoot.classList.add('hit-flash');
+      setTimeout(() => arenaRoot.classList.remove('hit-flash'), 400);
+      turnStatus.textContent = outcome.remainingLives === 1
+        ? `🩸 ${outcome.participantName}, solo te queda UNA VIDA. La casa ya está siguiendo tu rastro...`
+        : `🩸 Turno #${outcome.turn}: ${outcome.participantName} recibió un corte. Le quedan ${outcome.remainingLives} vidas.`;
+      showWoundBanner(outcome.participantName, outcome.remainingLives);
+    }
+  }
+
+  async function importDiscordVoiceRoster() {
+    if (isSpinning || isShuffling || isGeneratingResources || isImportingDiscord || (typeof isCollectingKick !== 'undefined' && isCollectingKick) || finalePhase !== 'playing') {
+      return;
+    }
+
+    isImportingDiscord = true;
+    renderUI();
+    btnImportDiscord.textContent = '⏳ Esperando autorización en Discord Desktop (hasta 60s)...';
+    turnStatus.textContent = '⏳ Conectando con Discord Desktop... Aprobá la solicitud en la aplicación si aparece.';
+
+    try {
+      const res = await fetch('http://127.0.0.1:4323/roster', {
+        method: 'GET',
+        mode: 'cors',
+        signal: AbortSignal.timeout(120000),
+      });
+
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}`);
+      }
+
+      const data = (await res.json()) as {
+        success: boolean;
+        channelName?: string;
+        members?: string[];
+        message?: string;
+        code?: string;
+      };
+
+      if (data.success && Array.isArray(data.members)) {
+        const imported = replaceImportedParticipants(participantsInput.value, data.members, 'discord');
+        participantsInput.value = imported.text;
+        isImportingDiscord = false;
+        reloadFromInputs();
+        turnStatus.textContent = imported.count === 0
+          ? `⚠️ La sala "${data.channelName || 'desconocida'}" no tiene participantes para importar. Se quitaron las entradas anteriores de Discord; las demás se conservan.`
+          : `🎧 Se importaron ${imported.count} participantes de "${data.channelName || 'canal de voz'}" con (discord). Presioná GENERAR RECURSOS para girar.`;
+      } else {
+        turnStatus.textContent = data.message || '⚠️ Falló la importación desde Discord Desktop.';
+      }
+    } catch {
+      turnStatus.textContent =
+        '⚠️ No se pudo conectar con el asistente local (http://127.0.0.1:4323). Verificá que el script complementario esté corriendo en tu PC y que el origen web esté autorizado.';
+    } finally {
+      isImportingDiscord = false;
+      btnImportDiscord.textContent = '🎧 Traer a los de la sala';
+      renderUI();
+    }
+  }
+
+  async function finishKickAuthorization() {
+    const params = new URLSearchParams(window.location.search);
+    if (!params.has('state') || (!params.has('code') && !params.has('error'))) return;
+    const code = params.get('code');
+    const state = params.get('state');
+    const savedRoster = window.sessionStorage.getItem('kick-authorization-roster');
+    if (savedRoster) {
+      try {
+        const saved = JSON.parse(savedRoster);
+        if (typeof saved.participants === 'string') participantsInput.value = saved.participants;
+        if (typeof saved.lives === 'string') livesSelect.value = saved.lives;
+        if (typeof saved.winners === 'string') winnersSelect.value = saved.winners;
+        if (typeof saved.keyword === 'string') kickKeywordInput.value = saved.keyword;
+        reloadFromInputs();
+      } finally {
+        window.sessionStorage.removeItem('kick-authorization-roster');
+      }
+    }
+    window.history.replaceState(null, '', window.location.pathname);
+    if (!code) {
+      turnStatus.textContent = '⚠️ Autorización de Kick cancelada. Volvé a iniciar la convocatoria para conectar.';
+      return;
+    }
+    turnStatus.textContent = '⏳ Autorizando Kick y suscribiendo el chat...';
+    try {
+      const response = await fetch('http://127.0.0.1:4324/auth/callback', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code, state }), signal: AbortSignal.timeout(30000),
+      });
+      const result = await response.json();
+      turnStatus.textContent = response.ok
+        ? '🟢 Kick conectado. Iniciá la convocatoria para recibir participantes.'
+        : result.error || '⚠️ No se pudo conectar Kick.';
+    } catch {
+      turnStatus.textContent = '⚠️ No se pudo completar la conexión con Kick. Volvé a intentarlo.';
+    }
+  }
+
+  async function startKickRollCall() {
+    if (isSpinning || isShuffling || isGeneratingResources || isImportingDiscord || isCollectingKick || finalePhase !== 'playing') {
+      return;
+    }
+
+    const keyword = (kickKeywordInput?.value || '').trim();
+    if (!keyword) {
+      turnStatus.textContent = '⚠️ Ingresá una palabra clave para la convocatoria de Kick (ej. !ruleta).';
+      return;
+    }
+
+    turnStatus.textContent = '⏳ Conectando con el asistente de Kick (http://127.0.0.1:4324)...';
+
+    try {
+      const authStatus = await fetch('http://127.0.0.1:4324/auth/status', { signal: AbortSignal.timeout(5000) });
+      if (!authStatus.ok) throw new Error('Kick auth unavailable');
+      if (!(await authStatus.json()).subscribed) {
+        const authResponse = await fetch('http://127.0.0.1:4324/auth/start', { method: 'POST', signal: AbortSignal.timeout(5000) });
+        const auth = await authResponse.json();
+        if (!authResponse.ok) {
+          turnStatus.textContent = auth.error || '⚠️ No se pudo autorizar Kick.';
+          return;
+        }
+        window.sessionStorage.setItem('kick-authorization-roster', JSON.stringify({
+          participants: participantsInput.value,
+          lives: livesSelect.value,
+          winners: winnersSelect.value,
+          keyword: kickKeywordInput.value,
+        }));
+        window.location.assign(auth.authorizationUrl);
+        return;
+      }
+      const res = await fetch('http://127.0.0.1:4324/rollcall/start', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ keyword }),
+        signal: AbortSignal.timeout(10000),
+      });
+
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        turnStatus.textContent = errData.error || '⚠️ Error al iniciar la convocatoria en el asistente de Kick.';
+        return;
+      }
+
+      isCollectingKick = true;
+      if (kickStatusBadge) {
+        kickStatusBadge.style.display = 'inline-flex';
+        kickStatusBadge.textContent = '0 en chat';
+        kickStatusBadge.classList.add('pulse');
+      }
+      if (btnKickStart) {
+        btnKickStart.style.display = 'none';
+      }
+      if (btnKickStop) {
+        btnKickStop.style.display = 'inline-flex';
+        btnKickStop.disabled = false;
+      }
+      renderUI();
+      turnStatus.textContent = `🟢 Convocatoria Kick iniciada para "${keyword}". Pedile a tu chat que escriba "${keyword}".`;
+
+      if (kickPollInterval) clearInterval(kickPollInterval);
+      kickPollInterval = setInterval(async () => {
+        if (!isCollectingKick) return;
+        try {
+          const pollRes = await fetch('http://127.0.0.1:4324/rollcall/status', {
+            signal: AbortSignal.timeout(5000),
+          });
+          if (pollRes.ok) {
+            const pollData = await pollRes.json();
+            const count = pollData.count ?? 0;
+            if (kickStatusBadge) {
+              kickStatusBadge.textContent = `${count} en chat`;
+            }
+            turnStatus.textContent = `🟢 Convocatoria Kick activa ("${keyword}"): ${count} participante${count === 1 ? '' : 's'} registrado${count === 1 ? '' : 's'}.`;
+          }
+        } catch {
+          // Silently ignore transient network errors
+        }
+      }, 1000);
+    } catch {
+      turnStatus.textContent =
+        '⚠️ No se pudo conectar con el asistente de Kick (http://127.0.0.1:4324). Verificá que bun scripts/kick-companion.ts esté en ejecución.';
+    }
+  }
+
+  async function stopKickRollCallAndImport() {
+    if (!isCollectingKick) return;
+
+    if (kickPollInterval) {
+      clearInterval(kickPollInterval);
+      kickPollInterval = null;
+    }
+
+    turnStatus.textContent = '⏳ Deteniendo convocatoria e importando participantes de Kick...';
+
+    try {
+      const res = await fetch('http://127.0.0.1:4324/rollcall/stop', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal: AbortSignal.timeout(10000),
+      });
+
+      const data = await res.json();
+      if (res.ok && data.success && Array.isArray(data.members)) {
+        const imported = replaceImportedParticipants(participantsInput.value, data.members, 'kick');
+        participantsInput.value = imported.text;
+        isCollectingKick = false;
+        reloadFromInputs();
+        turnStatus.textContent = imported.count === 0
+          ? '⚠️ Ningún espectador escribió la palabra clave durante la convocatoria de Kick. Se quitaron las entradas anteriores de Kick; las demás se conservan.'
+          : `🟢 Se importaron ${imported.count} participantes de Kick (una entrada por usuario). Presioná GENERAR RECURSOS para girar.`;
+      } else {
+        turnStatus.textContent = data.error || '⚠️ Falló la importación desde el asistente de Kick.';
+      }
+    } catch {
+      turnStatus.textContent =
+        '⚠️ No se pudo conectar con el asistente de Kick (http://127.0.0.1:4324). Verificá que bun scripts/kick-companion.ts esté en ejecución.';
+    } finally {
+      isCollectingKick = false;
+      if (kickPollInterval) {
+        clearInterval(kickPollInterval);
+        kickPollInterval = null;
+      }
+      if (btnKickStart) {
+        btnKickStart.style.display = 'inline-flex';
+      }
+      if (btnKickStop) {
+        btnKickStop.style.display = 'none';
+        btnKickStop.disabled = true;
+      }
+      if (kickStatusBadge) {
+        kickStatusBadge.style.display = 'none';
+        kickStatusBadge.classList.remove('pulse');
+      }
+      renderUI();
+    }
+  }
+
+  // Automatic real-time synchronization on textarea or select change
+  participantsInput.addEventListener('input', reloadFromInputs);
+  livesSelect.addEventListener('change', reloadFromInputs);
+  winnersSelect.addEventListener('change', updateWinnersGoalOnly);
+
+  spinBtn.addEventListener('click', spinWheel);
+  shotgunBtn.addEventListener('click', fireShotgun);
+  generateMainBtn.addEventListener('click', generateAllVoiceResources);
+  sidebarGenerateBtn.addEventListener('click', generateAllVoiceResources);
+  btnImportDiscord.addEventListener('click', importDiscordVoiceRoster);
+  void finishKickAuthorization();
+  btnKickStart?.addEventListener('click', startKickRollCall);
+  btnKickStop?.addEventListener('click', stopKickRollCallAndImport);
+  finishGameBtn.addEventListener('click', triggerNuclearFinale);
+  centerSpinBtn.addEventListener('click', () => {
+    if (isImportingDiscord || isCollectingKick) return;
+    if (state.isGameOver && !state.nuked) {
+      triggerNuclearFinale();
+    } else if (!canStartSpin(state, generatedSignature, isGeneratingResources)) {
+      generateAllVoiceResources();
+    } else {
+      spinWheel();
+    }
+  });
+  shuffleBtn.addEventListener('click', animateShuffle);
+  openRosterModalBtn.addEventListener('click', openRosterModal);
+  sidebarRosterModalBtn.addEventListener('click', openRosterModal);
+  closeRosterModalBtn.addEventListener('click', closeRosterModal);
+  rosterModal.addEventListener('click', (e) => {
+    if (e.target === rosterModal) closeRosterModal();
+  });
+  resetBtn.addEventListener('click', reloadFromInputs);
+
+  murderCloseBtn.addEventListener('click', continueAfterMurder);
+  winnerFinishBtn.addEventListener('click', triggerNuclearFinale);
+
+  nukeCloseBtn.addEventListener('click', () => {
+    closeNukeModal();
+    reloadFromInputs();
+  });
+  nukeModal.addEventListener('click', (e) => {
+    if (e.target === nukeModal) closeNukeModal();
+  });
+
+  welcomeEnterBtn.addEventListener('click', () => {
+    backgroundMusic.startGame();
+    welcomeModal.classList.add('welcome-closing');
+    setTimeout(() => {
+      bloodAnimActive = false;
+      welcomeModal.classList.add('hidden');
+      welcomeModal.classList.remove('welcome-closing');
+    }, 420);
+  });
+
+  // Initialize the welcome visuals and attempt YouTube playback.
+  initRealisticBloodCanvas();
+  window.addEventListener('DOMContentLoaded', ensureBackgroundMusic);
+
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      if (!rosterModal.classList.contains('hidden')) closeRosterModal();
+      // Elimination and winner reveals advance only through their explicit buttons.
+      if (!nukeModal.classList.contains('hidden')) closeNukeModal();
+    }
+  });
+
+  // Download already-generated generic clips independently of participant preparation.
+  void loadGenericVoices().catch(error => {
+    console.error('No se pudieron cargar las voces genéricas:', error);
+  });
+
+  // Initial render
+  reloadFromInputs();
+</script>
+
+<style>
+  .youtube-music {
+    position: fixed;
+    width: 200px;
+    height: 200px;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .arena-viewport {
+    position: relative;
+    width: 100vw;
+    height: 100dvh;
+    overflow: hidden;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 420px;
+    gap: 20px;
+    padding: 16px 22px;
+    background: radial-gradient(circle at 35% 50%, #111622 0%, #07090e 68%, #030407 100%);
+  }
+
+  .bg-vignette {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    box-shadow: inset 0 0 150px rgba(0, 0, 0, 0.94);
+    z-index: 1;
+  }
+
+  .bg-steel-fog {
+    position: fixed;
+    width: 640px;
+    height: 640px;
+    left: 26%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    background: radial-gradient(
+      circle,
+      rgba(51, 65, 85, 0.18) 0%,
+      rgba(30, 41, 59, 0.08) 48%,
+      transparent 72%
+    );
+    filter: blur(50px);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* LEFT / CENTER STAGE */
+  .stage-column {
+    position: relative;
+    z-index: 2;
+    height: 100%;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .stage-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 11px 18px;
+    background: rgba(14, 14, 22, 0.82);
+    border: 1px solid var(--border-dark);
+    border-radius: 16px;
+    backdrop-filter: blur(12px);
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .skull-badge {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    display: grid;
+    place-items: center;
+    font-size: 1.55rem;
+    background: linear-gradient(135deg, #1e293b, #0f172a);
+    border: 1px solid var(--border-steel);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 4px 14px rgba(0, 0, 0, 0.6);
+  }
+
+  .brand-title {
+    font-family: 'Cinzel', serif;
+    font-size: clamp(1.3rem, 2.1vw, 1.85rem);
+    font-weight: 900;
+    letter-spacing: 0.08em;
+    color: #e2e8f0;
+    line-height: 1.05;
+  }
+
+  .brand-title span {
+    color: #b91c1c;
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85);
+  }
+
+  .brand-subtitle {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+
+  .stats-pills {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .sound-settings-button {
+    flex-shrink: 0;
+    width: 40px;
+    height: 40px;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--border-steel);
+    border-radius: 12px;
+    background: #0f141e;
+    color: #e2e8f0;
+    font-size: 1.25rem;
+    cursor: pointer;
+  }
+
+  .sound-settings-button:hover {
+    background: #1e293b;
+  }
+
+  .sound-settings-button:focus-visible {
+    outline: 2px solid #cbd5e1;
+    outline-offset: 3px;
+  }
+
+  .volume-mixer {
+    width: min(300px, calc(100vw - 32px));
+    margin: auto;
+    padding: 22px;
+    border-radius: 16px;
+    background: #0f141e;
+    color: #e2e8f0;
+    border: 1px solid var(--border-steel);
+    box-shadow: 0 18px 60px rgba(0, 0, 0, 0.7);
+  }
+
+  .volume-mixer:popover-open {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+  }
+
+  .volume-mixer::backdrop {
+    background: rgba(0, 0, 0, 0.35);
+  }
+
+  .volume-mixer h2 {
+    font-size: 0.8rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+  }
+
+  .sound-credits {
+    color: #94a3b8;
+    font-size: 0.7rem;
+    text-underline-offset: 3px;
+  }
+
+  .vol-item {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .vol-label {
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.07em;
+    color: #cbd5e1;
+  }
+
+  .vol-item input[type='range'] {
+    width: 100%;
+    height: 8px;
+    accent-color: #94a3b8;
+    cursor: pointer;
+  }
+
+  .stat-pill {
+    padding: 6px 12px;
+    border-radius: 12px;
+    background: rgba(21, 21, 33, 0.9);
+    border: 1px solid var(--border-dark);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 74px;
+  }
+
+  .stat-pill-crimson {
+    border-color: var(--border-steel);
+    background: rgba(30, 41, 59, 0.65);
+  }
+
+  .stat-label {
+    font-size: 0.62rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+  }
+
+  .stat-value {
+    font-size: 1.08rem;
+    font-weight: 800;
+    color: #fff;
+  }
+
+  /* WHEEL ARENA */
+  .wheel-arena {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    padding-top: 32px;
+    container-type: size;
+    overflow: clip;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+  }
+
+  .wheel-side-gif {
+    position: absolute;
+    top: -15%;
+    width: 50%;
+    height: auto;
+    object-fit: contain;
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  .wheel-side-gif-left {
+    left: 0;
+  }
+
+  .wheel-side-gif-right {
+    right: 0;
+  }
+
+  .wheel-wrapper {
+    position: relative;
+    z-index: 2;
+    width: min(100cqw, 98cqh);
+    aspect-ratio: 1 / 1;
+    flex: none;
+  }
+
+  .wheel-spin-frame {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    transform: scale(1.2);
+    transform-origin: center center;
+    pointer-events: none;
+    animation: spinFrameReveal 0.65s ease-out;
+    z-index: 12;
+  }
+
+  @keyframes spinFrameReveal {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  .wheel-spin-frame[hidden] {
+    display: none;
+  }
+
+  .dagger-pointer {
+    position: absolute;
+    top: -30px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 46px;
+    height: 62px;
+    z-index: 15;
+    filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.9));
+    transform-origin: 50% 10px;
+  }
+
+  .dagger-tick {
+    animation: daggerFlick 0.12s ease-out;
+  }
+
+  @keyframes daggerFlick {
+    0% {
+      transform: translateX(-50%) rotate(0deg);
+    }
+    40% {
+      transform: translateX(-50%) rotate(-18deg);
+    }
+    100% {
+      transform: translateX(-50%) rotate(0deg);
+    }
+  }
+
+  .wheel-outer-ring {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    transform-origin: top center;
+    border-radius: 50%;
+    padding: 8px;
+    background: radial-gradient(circle, #1e293b 0%, #090d14 74%);
+    border: 2px solid rgba(148, 163, 184, 0.22);
+    box-shadow:
+      0 22px 60px rgba(0, 0, 0, 0.88),
+      inset 0 0 32px rgba(0, 0, 0, 0.95);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease;
+  }
+
+  .wheel-outer-ring.shuffling-ring {
+    animation: shufflePulse 0.56s ease-in-out;
+  }
+
+  @keyframes shufflePulse {
+    0% {
+      transform: scale(1);
+    }
+    50% {
+      transform: scale(0.95) rotate(6deg);
+      box-shadow: 0 0 70px rgba(148, 163, 184, 0.45);
+    }
+    100% {
+      transform: scale(1) rotate(0deg);
+    }
+  }
+
+  #roulette-canvas {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    display: block;
+  }
+
+  .wheel-center-btn {
+    position: absolute;
+    width: 24%;
+    height: 24%;
+    max-width: 96px;
+    max-height: 96px;
+    border-radius: 50%;
+    border: 3px solid #94a3b8;
+    background: radial-gradient(circle at 32% 30%, #263142, #0b0f17 82%);
+    color: #f1f5f9;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    cursor: pointer;
+    box-shadow:
+      0 10px 28px rgba(0, 0, 0, 0.9),
+      inset 0 1px 2px rgba(255, 255, 255, 0.25),
+      inset 0 -4px 10px rgba(0, 0, 0, 0.8);
+    transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease;
+    z-index: 10;
+  }
+
+  .wheel-center-btn:hover:not(:disabled) {
+    transform: scale(1.07);
+    border-color: #e2e8f0;
+  }
+
+  .wheel-center-btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+  .center-icon {
+    font-size: 1.45rem;
+  }
+
+  .center-text {
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+  }
+
+  /* Wound Floating Toast */
+  .wound-banner {
+    position: absolute;
+    bottom: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(20, 10, 18, 0.94);
+    border: 1px solid var(--crimson-glow);
+    box-shadow: 0 12px 35px rgba(225, 29, 72, 0.4);
+    padding: 10px 20px;
+    border-radius: 999px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 700;
+    font-size: 0.95rem;
+    color: #fff;
+    z-index: 20;
+    pointer-events: none;
+    white-space: nowrap;
+  }
+
+  .pop-anim {
+    animation: bannerPop 0.35s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+  }
+
+  @keyframes bannerPop {
+    0% {
+      opacity: 0;
+      transform: translate(-50%, 16px) scale(0.85);
+    }
+    100% {
+      opacity: 1;
+      transform: translate(-50%, 0) scale(1);
+    }
+  }
+
+  /* Stage Footer */
+  .stage-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 11px 18px;
+    background: rgba(14, 14, 22, 0.85);
+    border: 1px solid var(--border-dark);
+    border-radius: 16px;
+  }
+
+  .turn-status {
+    font-size: 0.9rem;
+    color: #d5d7e8;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .action-buttons {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .shotgun-weapon {
+    position: absolute;
+    width: 24%;
+    height: 62%;
+    left: 38%;
+    bottom: -22%;
+    z-index: 18;
+    pointer-events: none;
+    transform-origin: 50% 90%;
+    transform: rotate(var(--gun-aim, 0rad));
+    filter: drop-shadow(8px 12px 7px #000b);
+    animation: shotgunRaise .7s ease-out both;
+  }
+  .shotgun-weapon[hidden] { display: none; }
+  .shotgun-model { width: 100%; height: 100%; overflow: visible; }
+  .shotgun-pump { animation: shotgunPump .55s ease-in-out .8s; }
+  .shotgun-weapon.is-fired .shotgun-model { animation: shotgunRecoil .45s ease-out; }
+  @keyframes shotgunRaise { from { opacity: 0; translate: 0 65%; } to { opacity: 1; translate: 0 0; } }
+  @keyframes shotgunPump { 50% { transform: translateY(24px); } }
+  @keyframes shotgunRecoil { 0% { transform: translateY(0); } 15% { transform: translateY(40px) rotate(-5deg); } 100% { transform: translateY(0); } }
+
+  .btn-shotgun {
+    padding: 14px 22px;
+    border: 1px solid #fb923c;
+    border-radius: 10px;
+    background: linear-gradient(#78350f, #291107);
+    color: #fff7ed;
+    font-weight: 900;
+    cursor: pointer;
+    box-shadow: inset 0 1px #fed7aa55, 0 3px 12px #0008;
+  }
+  .btn-shotgun:disabled { opacity: .4; cursor: not-allowed; }
+  .btn-shotgun:hover:not(:disabled) { filter: brightness(1.3); }
+
+  .btn-spin-main {
+    padding: 10px 20px;
+    border-radius: 12px;
+    border: 1px solid rgba(203, 213, 225, 0.28);
+    background: linear-gradient(180deg, #334155 0%, #1e293b 100%);
+    color: #f8fafc;
+    font-family: inherit;
+    font-weight: 800;
+    font-size: 0.88rem;
+    letter-spacing: 0.05em;
+    cursor: pointer;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+    transition: transform 0.16s ease, border-color 0.16s ease, filter 0.16s ease;
+  }
+
+  .btn-spin-main:hover:not(:disabled) {
+    transform: translateY(-2px);
+    filter: brightness(1.12);
+    border-color: rgba(226, 232, 240, 0.55);
+  }
+
+  .btn-spin-main:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .btn-generate-main {
+    padding: 10px 20px;
+    border-radius: 12px;
+    border: 1px solid rgba(52, 211, 153, 0.55);
+    background: linear-gradient(180deg, #065f46 0%, #064e3b 100%);
+    color: #ecfdf5;
+    font-family: inherit;
+    font-weight: 800;
+    font-size: 0.88rem;
+    letter-spacing: 0.05em;
+    cursor: pointer;
+    box-shadow: 0 0 22px rgba(16, 185, 129, 0.35);
+    transition: transform 0.16s ease, filter 0.16s ease;
+  }
+
+  .btn-generate-main:hover:not(:disabled) {
+    transform: translateY(-2px);
+    filter: brightness(1.14);
+  }
+
+  .btn-generate-main:disabled {
+    opacity: 0.55;
+    cursor: wait;
+  }
+
+  .import-buttons-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 6px;
+    margin-bottom: 2px;
+  }
+
+  .import-buttons-row > button {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .btn-import-discord {
+    width: 100%;
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: 1px solid rgba(99, 102, 241, 0.45);
+    background: linear-gradient(180deg, #1e1b4b 0%, #0f172a 100%);
+    color: #c7d2fe;
+    font-family: inherit;
+    font-weight: 700;
+    font-size: 0.72rem;
+    letter-spacing: 0.03em;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    transition: filter 0.15s ease, transform 0.15s ease, border-color 0.15s ease;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    line-height: 1.25;
+  }
+
+  .btn-import-discord:hover:not(:disabled) {
+    border-color: rgba(129, 140, 248, 0.75);
+    filter: brightness(1.2);
+    transform: translateY(-1px);
+    box-shadow: 0 6px 16px rgba(99, 102, 241, 0.25);
+  }
+
+  .btn-import-discord:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+    transform: none;
+    filter: grayscale(0.4);
+  }
+
+  .kick-rollcall-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 6px;
+    margin-bottom: 4px;
+    padding: 8px;
+    background: rgba(8, 20, 12, 0.55);
+    border: 1px solid rgba(83, 252, 24, 0.22);
+    border-radius: 8px;
+  }
+
+  .kick-input-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .kick-keyword-input {
+    flex: 1;
+    min-width: 0;
+    padding: 6px 10px;
+    border-radius: 6px;
+    border: 1px solid rgba(83, 252, 24, 0.35);
+    background: #0a0f0d;
+    color: #e2e8f0;
+    font-family: inherit;
+    font-size: 0.75rem;
+    outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  .kick-keyword-input:focus {
+    border-color: #53fc18;
+    box-shadow: 0 0 8px rgba(83, 252, 24, 0.4);
+  }
+
+  .kick-keyword-input:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .kick-status-badge {
+    padding: 4px 8px;
+    border-radius: 6px;
+    background: rgba(83, 252, 24, 0.15);
+    border: 1px solid #53fc18;
+    color: #53fc18;
+    font-size: 0.7rem;
+    font-weight: 800;
+    white-space: nowrap;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .kick-status-badge.pulse {
+    animation: kick-pulse 1.4s infinite ease-in-out;
+  }
+
+  @keyframes kick-pulse {
+    0%, 100% {
+      box-shadow: 0 0 4px rgba(83, 252, 24, 0.4);
+      border-color: #53fc18;
+    }
+    50% {
+      box-shadow: 0 0 14px rgba(83, 252, 24, 0.85);
+      border-color: #00e701;
+    }
+  }
+
+  .btn-kick-start {
+    width: 100%;
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: 1px solid rgba(83, 252, 24, 0.45);
+    background: linear-gradient(180deg, #0a2e12 0%, #051408 100%);
+    color: #53fc18;
+    font-family: inherit;
+    font-weight: 700;
+    font-size: 0.72rem;
+    letter-spacing: 0.03em;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(83, 252, 24, 0.15);
+    transition: filter 0.15s ease, transform 0.15s ease, border-color 0.15s ease;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    line-height: 1.25;
+  }
+
+  .btn-kick-start:hover:not(:disabled) {
+    border-color: #53fc18;
+    filter: brightness(1.25);
+    transform: translateY(-1px);
+    box-shadow: 0 6px 16px rgba(83, 252, 24, 0.35);
+  }
+
+  .btn-kick-start:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+    filter: grayscale(0.5);
+  }
+
+  .btn-kick-stop {
+    width: 100%;
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: 1px solid rgba(239, 68, 68, 0.6);
+    background: linear-gradient(180deg, #450a0a 0%, #1f0505 100%);
+    color: #fca5a5;
+    font-family: inherit;
+    font-weight: 700;
+    font-size: 0.72rem;
+    letter-spacing: 0.03em;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(239, 68, 68, 0.2);
+    transition: filter 0.15s ease, transform 0.15s ease, border-color 0.15s ease;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    line-height: 1.25;
+  }
+
+  .btn-kick-stop:hover:not(:disabled) {
+    border-color: #ef4444;
+    filter: brightness(1.2);
+    transform: translateY(-1px);
+    box-shadow: 0 6px 16px rgba(239, 68, 68, 0.35);
+  }
+
+  .btn-kick-stop:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+    filter: grayscale(0.5);
+  }
+
+  .btn-sidebar-generate {
+    margin-top: 4px;
+    width: 100%;
+    padding: 9px 12px;
+    border-radius: 10px;
+    border: 1px solid rgba(52, 211, 153, 0.45);
+    background: linear-gradient(180deg, #065f46 0%, #042f2e 100%);
+    color: #ecfdf5;
+    font-family: inherit;
+    font-weight: 800;
+    font-size: 0.78rem;
+    letter-spacing: 0.05em;
+    cursor: pointer;
+    transition: filter 0.15s ease, opacity 0.15s ease;
+  }
+
+  .btn-sidebar-generate.is-ready {
+    border-color: rgba(148, 163, 184, 0.25);
+    background: #111827;
+    color: #34d399;
+    cursor: default;
+  }
+
+  .center-btn-locked {
+    border-color: #34d399 !important;
+    background: radial-gradient(circle at 30% 30%, #065f46, #042f2e 82%) !important;
+  }
+
+  .btn-nuke-finish {
+    padding: 10px 22px;
+    border-radius: 12px;
+    border: 2px solid #facc15;
+    background: linear-gradient(135deg, #dc2626, #ea580c, #ca8a04);
+    color: #ffffff;
+    font-family: inherit;
+    font-weight: 900;
+    font-size: 0.92rem;
+    letter-spacing: 0.07em;
+    cursor: pointer;
+    box-shadow: 0 0 28px rgba(250, 204, 21, 0.7);
+    animation: nukeBtnPulse 0.95s infinite alternate ease-in-out;
+  }
+
+  .btn-nuke-finish:hover {
+    transform: scale(1.05);
+    filter: brightness(1.15);
+  }
+
+  @keyframes nukeBtnPulse {
+    from {
+      box-shadow: 0 0 18px rgba(234, 88, 12, 0.65);
+      transform: scale(0.98);
+    }
+    to {
+      box-shadow: 0 0 38px rgba(250, 204, 21, 0.95);
+      transform: scale(1.03);
+    }
+  }
+
+  .center-btn-nuke {
+    border-color: #facc15 !important;
+    background: radial-gradient(circle at 30% 30%, #7c2d12, #450a0a 80%) !important;
+    box-shadow:
+      0 0 36px rgba(250, 204, 21, 0.85),
+      inset 0 0 16px rgba(250, 204, 21, 0.55) !important;
+    animation: nukeBtnPulse 0.9s infinite alternate ease-in-out;
+  }
+
+  .btn-shuffle {
+    padding: 10px 15px;
+    border-radius: 12px;
+    border: 1px solid rgba(147, 51, 234, 0.5);
+    background: linear-gradient(135deg, rgba(147, 51, 234, 0.28), rgba(79, 70, 229, 0.2));
+    color: #f3e8ff;
+    font-family: inherit;
+    font-weight: 800;
+    font-size: 0.84rem;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    transition: transform 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
+  }
+
+  .btn-shuffle:hover:not(:disabled) {
+    transform: translateY(-2px);
+    background: linear-gradient(135deg, rgba(147, 51, 234, 0.45), rgba(79, 70, 229, 0.35));
+    box-shadow: 0 0 22px rgba(147, 51, 234, 0.5);
+  }
+
+  .btn-shuffle:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .btn-roster-modal {
+    padding: 10px 14px;
+    border-radius: 12px;
+    border: 1px solid var(--border-steel);
+    background: #141b29;
+    color: #e2e8f0;
+    font-family: inherit;
+    font-weight: 800;
+    font-size: 0.84rem;
+    cursor: pointer;
+    transition: transform 0.16s ease, background 0.16s ease, border-color 0.16s ease;
+  }
+
+  .btn-roster-modal:hover {
+    transform: translateY(-2px);
+    background: #1e293b;
+    border-color: rgba(203, 213, 225, 0.45);
+  }
+
+  .sidebar-header-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .btn-expand-roster {
+    padding: 4px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border-steel);
+    background: #161e2e;
+    color: #e2e8f0;
+    font-family: inherit;
+    font-size: 0.7rem;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease;
+  }
+
+  .btn-expand-roster:hover {
+    background: #222f46;
+    border-color: #94a3b8;
+  }
+
+  .btn-reset {
+    padding: 10px 14px;
+    border-radius: 12px;
+    border: 1px solid var(--border-dark);
+    background: #171726;
+    color: var(--text-main);
+    font-family: inherit;
+    font-weight: 700;
+    font-size: 0.84rem;
+    cursor: pointer;
+    transition: background 0.16s ease, border-color 0.16s ease;
+  }
+
+  .btn-reset:hover {
+    background: #222236;
+    border-color: rgba(255, 255, 255, 0.22);
+  }
+
+  /* RIGHT CONTROL SIDEBAR */
+  .control-sidebar {
+    position: relative;
+    z-index: 2;
+    height: 100%;
+    min-height: 0;
+  }
+
+  .sidebar-card {
+    height: 100%;
+    background: rgba(14, 14, 21, 0.92);
+    border: 1px solid var(--border-dark);
+    border-radius: 18px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+  }
+
+  .sidebar-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border-dark);
+  }
+
+  .sidebar-header h2 {
+    font-size: 0.96rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    color: #fff;
+  }
+
+  .live-sync-badge {
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: #34d399;
+    background: rgba(16, 185, 129, 0.12);
+    border: 1px solid rgba(16, 185, 129, 0.35);
+    padding: 3px 9px;
+    border-radius: 999px;
+  }
+
+  .selects-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .control-group {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .textarea-group {
+    flex: 1;
+    min-height: 110px;
+    max-height: 34%;
+  }
+
+  .control-label {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: #d4d6e8;
+  }
+
+  .label-hint {
+    font-size: 0.68rem;
+    font-weight: 500;
+    color: var(--text-muted);
+    letter-spacing: 0;
+  }
+
+  .dark-select {
+    width: 100%;
+    padding: 9px 10px;
+    border-radius: 10px;
+    border: 1px solid var(--border-steel);
+    background: #111621;
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 0.82rem;
+    font-weight: 600;
+    outline: none;
+    cursor: pointer;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  .dark-select:focus {
+    border-color: #94a3b8;
+    box-shadow: 0 0 0 3px rgba(148, 163, 184, 0.2);
+  }
+
+  .dark-textarea {
+    width: 100%;
+    height: 100%;
+    resize: none;
+    padding: 10px 12px;
+    border-radius: 12px;
+    border: 1px solid var(--border-dark);
+    background: #090c12;
+    color: #f8fafc;
+    font-family: inherit;
+    font-size: 0.9rem;
+    line-height: 1.42;
+    outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  .dark-textarea:focus {
+    border-color: #94a3b8;
+    box-shadow: 0 0 0 3px rgba(148, 163, 184, 0.18);
+  }
+
+  /* Live Roster List */
+  .roster-section {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .roster-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
+  }
+
+  .roster-list {
+    list-style: none;
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    padding-right: 4px;
+  }
+
+  .roster-list::-webkit-scrollbar {
+    width: 5px;
+  }
+
+  .roster-list::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.15);
+    border-radius: 999px;
+  }
+
+  :global(.roster-item) {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 11px;
+    border-radius: 10px;
+    background: #141421;
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    transition: transform 0.15s ease, opacity 0.2s ease;
+  }
+
+  :global(.roster-item.is-dead) {
+    opacity: 0.52;
+    background: rgba(15, 10, 15, 0.65);
+    border-color: rgba(225, 29, 72, 0.22);
+  }
+
+  :global(.roster-item.is-winner) {
+    background: rgba(234, 179, 8, 0.14);
+    border-color: rgba(250, 204, 21, 0.55);
+    box-shadow: 0 0 14px rgba(250, 204, 21, 0.2);
+  }
+
+  :global(.roster-color) {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  :global(.roster-name) {
+    font-size: 0.86rem;
+    font-weight: 600;
+    color: #f1f5f9;
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  :global(.roster-item.is-dead .roster-name) {
+    text-decoration: line-through;
+    color: #888aa4;
+  }
+
+  :global(.roster-lives) {
+    font-size: 0.8rem;
+    letter-spacing: 1px;
+    flex-shrink: 0;
+  }
+
+  :global(.dead-tag) {
+    font-size: 0.68rem;
+    font-weight: 800;
+    color: #ff4d6d;
+    background: rgba(225, 29, 72, 0.18);
+    border: 1px solid rgba(225, 29, 72, 0.4);
+    padding: 2px 7px;
+    border-radius: 6px;
+  }
+
+  /* ASSASSINATION MODAL OVERLAY WITH CARTOON GIF */
+  .murder-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    background: radial-gradient(circle, rgba(120, 6, 28, 0.62) 0%, rgba(4, 4, 8, 0.95) 75%);
+    backdrop-filter: blur(10px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    animation: fadeInOverlay 0.25s ease-out;
+  }
+
+  .hidden {
+    display: none !important;
+  }
+
+  .slash-line {
+    position: absolute;
+    width: 140vw;
+    height: 3px;
+    background: linear-gradient(90deg, transparent, #ff1e4d, #ffffff, #ff1e4d, transparent);
+    box-shadow: 0 0 28px #ff1e4d;
+    pointer-events: none;
+  }
+
+  .slash-1 {
+    transform: rotate(-22deg);
+    animation: slashStrike 0.35s ease-out forwards;
+  }
+
+  .slash-2 {
+    transform: rotate(18deg);
+    animation: slashStrike 0.45s ease-out forwards;
+  }
+
+  @keyframes slashStrike {
+    0% {
+      opacity: 0;
+      clip-path: inset(0 100% 0 0);
+    }
+    50% {
+      opacity: 1;
+      clip-path: inset(0 0 0 0);
+    }
+    100% {
+      opacity: 0.35;
+      clip-path: inset(0 0 0 0);
+    }
+  }
+
+  .murder-card {
+    position: relative;
+    max-width: 500px;
+    width: 100%;
+    background: linear-gradient(180deg, #190810 0%, #0b070d 100%);
+    border: 2px solid var(--crimson-glow);
+    border-radius: 24px;
+    padding: 24px 26px;
+    text-align: center;
+    box-shadow:
+      0 0 80px rgba(255, 30, 77, 0.55),
+      inset 0 0 40px rgba(225, 29, 72, 0.22);
+    animation: murderCardImpact 0.42s cubic-bezier(0.17, 0.89, 0.32, 1.28);
+  }
+
+  @keyframes murderCardImpact {
+    0% {
+      opacity: 0;
+      transform: scale(0.65) translateY(30px);
+    }
+    100% {
+      opacity: 1;
+      transform: scale(1) translateY(0);
+    }
+  }
+
+  .murder-top-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    margin-bottom: 14px;
+  }
+
+  .murder-heading-wrap {
+    text-align: left;
+  }
+
+  .murder-skull-halo {
+    width: 58px;
+    height: 58px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 30, 77, 0.35), rgba(20, 6, 12, 0.95));
+    border: 2px solid var(--crimson-glow);
+    display: grid;
+    place-items: center;
+    box-shadow: 0 0 28px rgba(255, 30, 77, 0.7);
+    animation: pulseSkull 1.4s infinite alternate ease-in-out;
+  }
+
+  @keyframes pulseSkull {
+    from {
+      transform: scale(0.95);
+    }
+    to {
+      transform: scale(1.06);
+    }
+  }
+
+  .murder-skull {
+    font-size: 1.9rem;
+  }
+
+  .murder-kicker {
+    font-size: 0.66rem;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+    color: #fda4af;
+    margin-bottom: 2px;
+  }
+
+  .murder-title {
+    font-family: 'Cinzel', serif;
+    font-size: clamp(1.35rem, 2.5vw, 1.8rem);
+    font-weight: 900;
+    color: #ffffff;
+    text-shadow: 0 0 20px rgba(255, 30, 77, 0.9);
+  }
+
+  .murder-gif-frame {
+    position: relative;
+    width: 100%;
+    height: 200px;
+    border-radius: 16px;
+    overflow: hidden;
+    border: 2px solid rgba(255, 30, 77, 0.55);
+    background: #050508;
+    margin-bottom: 14px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.75);
+  }
+
+  .murder-gif {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .gif-badge {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    background: rgba(225, 29, 72, 0.92);
+    color: #fff;
+    font-size: 0.68rem;
+    font-weight: 900;
+    letter-spacing: 0.1em;
+    padding: 4px 9px;
+    border-radius: 999px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+  }
+
+  .murder-victim-box {
+    background: rgba(0, 0, 0, 0.55);
+    border: 1px solid rgba(255, 30, 77, 0.38);
+    border-radius: 14px;
+    padding: 13px 16px;
+    margin-bottom: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .murder-victim-name {
+    font-size: 1.65rem;
+    font-weight: 900;
+    color: var(--crimson-glow);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .murder-victim-desc {
+    font-size: 0.88rem;
+    color: #cbd5e1;
+  }
+
+  .winner-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 115;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+    background: radial-gradient(circle, rgba(120, 85, 15, 0.45), rgba(3, 4, 8, 0.97) 75%);
+    backdrop-filter: blur(14px);
+  }
+
+  .winner-card {
+    width: min(580px, 100%);
+    max-height: calc(100dvh - 48px);
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+    padding: clamp(24px, 4vw, 48px);
+    text-align: center;
+    border: 1px solid #a88733;
+    border-radius: 24px;
+    background: linear-gradient(145deg, #211b11, #090c12 75%);
+    box-shadow: 0 0 80px rgba(234, 179, 8, 0.18);
+  }
+
+  .winner-emblem {
+    font-size: 4rem;
+  }
+
+  .winner-kicker {
+    color: #d6bb77;
+    font-size: 0.7rem;
+    font-weight: 800;
+    letter-spacing: 0.14em;
+  }
+
+  .winner-card h2 {
+    font-family: 'Cinzel', serif;
+    font-size: clamp(1.5rem, 3vw, 2.3rem);
+    color: #fde68a;
+  }
+
+  .winners-names {
+    font-size: clamp(1.5rem, 3vw, 2.2rem);
+    font-weight: 900;
+    color: #fff;
+    overflow-wrap: anywhere;
+  }
+
+  .winner-message {
+    color: #cbd5e1;
+    line-height: 1.5;
+  }
+
+  .winner-threat {
+    background: radial-gradient(circle, rgba(127, 0, 15, 0.7), #030407 80%);
+  }
+
+  .winner-threat .winner-card {
+    border-color: #b91c1c;
+    box-shadow: 0 0 90px rgba(185, 28, 28, 0.35);
+  }
+
+  .winner-threat .winner-message {
+    color: #fca5a5;
+    font-weight: 900;
+  }
+
+  .winner-card button:disabled {
+    opacity: 0.6;
+    cursor: wait;
+  }
+
+  .btn-murder-close {
+    width: 100%;
+    padding: 13px 22px;
+    border-radius: 14px;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    background: linear-gradient(135deg, #ff1e4d, #9f1239);
+    color: #fff;
+    font-family: inherit;
+    font-size: 0.96rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    cursor: pointer;
+    box-shadow: 0 0 30px rgba(255, 30, 77, 0.6);
+    transition: transform 0.15s ease, filter 0.15s ease;
+  }
+
+  .btn-murder-close:hover {
+    transform: scale(1.02);
+    filter: brightness(1.12);
+  }
+
+  /* Screen shake & impact flash animations */
+  .screen-shake {
+    animation: shakeArena 0.55s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+  }
+
+  .hit-flash {
+    animation: crimsonFlash 0.38s ease-out;
+  }
+
+  .nuke-flash {
+    animation: nuclearFlash 0.85s ease-out;
+  }
+
+  @keyframes nuclearFlash {
+    0% {
+      filter: brightness(3.2) contrast(1.5);
+      box-shadow: inset 0 0 260px rgba(250, 204, 21, 0.95);
+    }
+    40% {
+      filter: brightness(1.6) sepia(0.5);
+      box-shadow: inset 0 0 220px rgba(234, 88, 12, 0.85);
+    }
+    100% {
+      filter: brightness(1);
+      box-shadow: inset 0 0 0 rgba(234, 88, 12, 0);
+    }
+  }
+
+  /* NUCLEAR FINALE MODAL */
+  .nuke-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 120;
+    background: radial-gradient(
+      circle,
+      rgba(234, 88, 12, 0.55) 0%,
+      rgba(153, 27, 27, 0.75) 45%,
+      rgba(5, 4, 8, 0.96) 82%
+    );
+    backdrop-filter: blur(12px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+  }
+
+  .nuke-shockwave {
+    position: absolute;
+    width: 120px;
+    height: 120px;
+    border-radius: 50%;
+    border: 6px solid rgba(250, 204, 21, 0.85);
+    box-shadow: 0 0 60px rgba(234, 88, 12, 0.9);
+    pointer-events: none;
+    animation: expandShockwave 1.15s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+  }
+
+  @keyframes expandShockwave {
+    0% {
+      transform: scale(0.5);
+      opacity: 0.95;
+    }
+    100% {
+      transform: scale(9.5);
+      opacity: 0;
+    }
+  }
+
+  .nuke-card {
+    position: relative;
+    max-width: 540px;
+    width: 100%;
+    background: linear-gradient(180deg, #230d06 0%, #0e0608 100%);
+    border: 2px solid #facc15;
+    border-radius: 24px;
+    padding: 24px 26px;
+    text-align: center;
+    box-shadow:
+      0 0 95px rgba(234, 88, 12, 0.75),
+      inset 0 0 45px rgba(250, 204, 21, 0.22);
+    animation: murderCardImpact 0.45s cubic-bezier(0.17, 0.89, 0.32, 1.28);
+  }
+
+  .nuke-top-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    margin-bottom: 14px;
+  }
+
+  .nuke-hazard-halo {
+    width: 62px;
+    height: 62px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(250, 204, 21, 0.35), rgba(35, 13, 6, 0.95));
+    border: 2px solid #facc15;
+    display: grid;
+    place-items: center;
+    box-shadow: 0 0 32px rgba(250, 204, 21, 0.85);
+    animation: pulseSkull 1s infinite alternate ease-in-out;
+  }
+
+  .nuke-icon {
+    font-size: 2.1rem;
+  }
+
+  .nuke-kicker {
+    font-size: 0.68rem;
+    font-weight: 900;
+    letter-spacing: 0.15em;
+    color: #fde047;
+    margin-bottom: 3px;
+  }
+
+  .nuke-title {
+    font-family: 'Cinzel', serif;
+    font-size: clamp(1.4rem, 2.7vw, 1.95rem);
+    font-weight: 900;
+    color: #ffffff;
+    text-shadow:
+      0 0 22px rgba(250, 204, 21, 0.95),
+      0 0 42px rgba(234, 88, 12, 0.9);
+  }
+
+  .nuke-gif-frame {
+    position: relative;
+    width: 100%;
+    height: 215px;
+    border-radius: 16px;
+    overflow: hidden;
+    border: 2px solid #facc15;
+    background: #050508;
+    margin-bottom: 14px;
+    box-shadow: 0 10px 35px rgba(234, 88, 12, 0.55);
+  }
+
+  .nuke-badge {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    background: linear-gradient(135deg, #facc15, #ea580c);
+    color: #09090f;
+    font-size: 0.7rem;
+    font-weight: 900;
+    letter-spacing: 0.1em;
+    padding: 4px 10px;
+    border-radius: 999px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);
+  }
+
+  .nuke-victim-box {
+    background: rgba(0, 0, 0, 0.6);
+    border: 1px solid rgba(250, 204, 21, 0.5);
+    border-radius: 14px;
+    padding: 14px 16px;
+    margin-bottom: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .nuke-victim-name {
+    font-size: 1.25rem;
+    font-weight: 900;
+    color: #facc15;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .nuke-victim-desc {
+    font-size: 0.9rem;
+    color: #f1f5f9;
+  }
+
+  .btn-nuke-close {
+    width: 100%;
+    padding: 13px 22px;
+    border-radius: 14px;
+    border: 1px solid #fef08a;
+    background: linear-gradient(135deg, #ea580c, #dc2626);
+    color: #fff;
+    font-family: inherit;
+    font-size: 0.96rem;
+    font-weight: 900;
+    letter-spacing: 0.08em;
+    cursor: pointer;
+    box-shadow: 0 0 30px rgba(234, 88, 12, 0.7);
+    transition: transform 0.15s ease, filter 0.15s ease;
+  }
+
+  .btn-nuke-close:hover {
+    transform: scale(1.02);
+    filter: brightness(1.12);
+  }
+
+  /* HORROR WELCOME OVERLAY & REALISTIC VISCOUS ARTERIAL BLOOD */
+  .welcome-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 250;
+    background: radial-gradient(circle at 50% 42%, rgba(18, 22, 31, 0.94) 0%, rgba(5, 6, 9, 0.98) 72%, #020204 100%);
+    backdrop-filter: blur(16px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    overflow: hidden;
+    transition: opacity 0.42s ease, transform 0.42s ease;
+  }
+
+  .welcome-overlay.welcome-closing {
+    opacity: 0;
+    transform: scale(1.04);
+    pointer-events: none;
+  }
+
+  .blood-canvas {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100dvh;
+    pointer-events: none;
+    z-index: 260;
+  }
+
+  .welcome-card {
+    position: relative;
+    z-index: 255;
+    max-width: 780px;
+    width: 100%;
+    background: linear-gradient(180deg, #11151e 0%, #090b10 100%);
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    border-radius: 24px;
+    padding: 58px 38px 36px;
+    text-align: center;
+    box-shadow:
+      0 30px 90px rgba(0, 0, 0, 0.95),
+      inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    animation: murderCardImpact 0.55s cubic-bezier(0.17, 0.89, 0.32, 1.28);
+    overflow: hidden;
+  }
+
+  .card-blood-svg {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 76px;
+    pointer-events: none;
+    filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.82));
+  }
+
+  .welcome-skull-emblem {
+    width: 78px;
+    height: 78px;
+    margin: 0 auto 16px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #262f40, #0b0e14 82%);
+    border: 2px solid rgba(148, 163, 184, 0.4);
+    display: grid;
+    place-items: center;
+    font-size: 2.5rem;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.85), inset 0 2px 4px rgba(255, 255, 255, 0.12);
+  }
+
+  .welcome-horror-title {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 18px;
+  }
+
+  .stone-kicker {
+    font-family: 'Cinzel', serif;
+    font-size: clamp(1.05rem, 2vw, 1.4rem);
+    font-weight: 900;
+    letter-spacing: 0.24em;
+    color: #94a3b8;
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
+  }
+
+  .blood-letters {
+    position: relative;
+    display: inline-block;
+    font-family: 'Nosifer', cursive;
+    font-size: clamp(1.65rem, 3.6vw, 2.85rem);
+    line-height: 1.35;
+    /* Realistic wet coagulated dark blood gradient inside the carved letters */
+    background: linear-gradient(180deg, #b8141e 0%, #7d050b 52%, #3d0003 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 3px 0 #1f0002) drop-shadow(0 8px 14px rgba(0, 0, 0, 0.92));
+  }
+
+  .welcome-horror-question {
+    position: relative;
+    display: inline-block;
+    font-family: 'Creepster', cursive;
+    font-size: clamp(1.7rem, 3.1vw, 2.55rem);
+    letter-spacing: 0.08em;
+    color: #cbd5e1;
+    text-shadow:
+      0 3px 0 #090d14,
+      0 6px 16px rgba(0, 0, 0, 0.9);
+    margin-bottom: 24px;
+  }
+
+  .welcome-audio-status {
+    font-size: 0.9rem;
+    color: #cbd5e1;
+    background: rgba(9, 12, 18, 0.78);
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    border-radius: 12px;
+    padding: 10px 16px;
+    margin-bottom: 22px;
+  }
+
+  .welcome-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+  }
+
+  .btn-welcome-enter {
+    padding: 14px 32px;
+    border-radius: 14px;
+    border: 1px solid rgba(255, 200, 200, 0.25);
+    background: linear-gradient(180deg, #7f060d 0%, #450105 100%);
+    color: #f8fafc;
+    font-family: 'Creepster', cursive;
+    font-size: 1.5rem;
+    letter-spacing: 0.09em;
+    cursor: pointer;
+    box-shadow:
+      0 10px 28px rgba(0, 0, 0, 0.85),
+      inset 0 1px 1px rgba(255, 210, 210, 0.35);
+    transition: transform 0.16s ease, filter 0.16s ease;
+  }
+
+  .btn-welcome-enter:hover {
+    transform: translateY(-2px);
+    filter: brightness(1.15);
+  }
+
+  /* FULL-SCREEN PARTICIPANTS MODAL */
+  .roster-fullscreen-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 180;
+    background: rgba(5, 7, 12, 0.96);
+    backdrop-filter: blur(16px);
+    display: flex;
+    flex-direction: column;
+    padding: 24px 32px;
+  }
+
+  .roster-fullscreen-container {
+    width: 100%;
+    max-width: 1440px;
+    height: 100%;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    min-height: 0;
+  }
+
+  .roster-fullscreen-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 16px 22px;
+    background: #0f141e;
+    border: 1px solid var(--border-steel);
+    border-radius: 16px;
+  }
+
+  .roster-fullscreen-kicker {
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    color: #94a3b8;
+    margin-bottom: 4px;
+  }
+
+  .roster-fullscreen-title {
+    font-family: 'Cinzel', serif;
+    font-size: clamp(1.3rem, 2.2vw, 1.8rem);
+    font-weight: 900;
+    color: #f8fafc;
+  }
+
+  .roster-fullscreen-meta {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .roster-fullscreen-counter {
+    font-size: 0.82rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    color: #cbd5e1;
+    background: #182030;
+    border: 1px solid var(--border-dark);
+    padding: 8px 14px;
+    border-radius: 10px;
+  }
+
+  .btn-close-fullscreen {
+    padding: 10px 18px;
+    border-radius: 10px;
+    border: 1px solid rgba(226, 232, 240, 0.3);
+    background: #1e293b;
+    color: #f8fafc;
+    font-family: inherit;
+    font-weight: 800;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: background 0.15s ease, transform 0.15s ease;
+  }
+
+  .btn-close-fullscreen:hover {
+    background: #334155;
+    transform: translateY(-1px);
+  }
+
+  .roster-fullscreen-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding-right: 6px;
+  }
+
+  .roster-fullscreen-grid {
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+    gap: 12px;
+  }
+
+  :global(.modal-participant-card) {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    border-radius: 14px;
+    background: #111622;
+    border: 1px solid rgba(148, 163, 184, 0.16);
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
+  }
+
+  :global(.modal-participant-card.is-dead) {
+    opacity: 0.58;
+    background: #0b0d14;
+    border-color: rgba(127, 29, 29, 0.35);
+  }
+
+  :global(.modal-participant-card.is-winner) {
+    border-color: rgba(250, 204, 21, 0.65);
+    background: rgba(234, 179, 8, 0.1);
+  }
+
+  :global(.modal-rank-badge) {
+    font-size: 0.78rem;
+    font-weight: 800;
+    color: #94a3b8;
+    background: #090c12;
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    padding: 5px 9px;
+    border-radius: 8px;
+    min-width: 44px;
+    text-align: center;
+  }
+
+  :global(.modal-color-dot) {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  :global(.modal-player-info) {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  :global(.modal-player-name) {
+    font-size: 1rem;
+    font-weight: 700;
+    color: #f8fafc;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  :global(.modal-participant-card.is-dead .modal-player-name) {
+    text-decoration: line-through;
+    color: #94a3b8;
+  }
+
+  :global(.modal-player-sub) {
+    font-size: 0.74rem;
+    color: #94a3b8;
+  }
+
+  :global(.voice-gender-label) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px;
+    margin-top: 8px;
+    color: #94a3b8;
+    font-size: 0.7rem;
+  }
+
+  :global(.voice-gender-choice) {
+    max-width: 100%;
+    border: 1px solid #334155;
+    border-radius: 6px;
+    padding: 5px;
+    background: #090c12;
+    color: #e2e8f0;
+    font-family: inherit;
+    font-size: 0.72rem;
+  }
+
+  :global(.modal-player-hearts) {
+    font-size: 1rem;
+    letter-spacing: 2px;
+    flex-shrink: 0;
+  }
+
+  :global(.modal-dead-pill) {
+    font-size: 0.72rem;
+    font-weight: 800;
+    color: #fca5a5;
+    background: rgba(127, 29, 29, 0.35);
+    border: 1px solid rgba(185, 28, 28, 0.5);
+    padding: 4px 9px;
+    border-radius: 8px;
+  }
+
+  @keyframes shakeArena {
+    10%,
+    90% {
+      transform: translate3d(-4px, 2px, 0);
+    }
+    20%,
+    80% {
+      transform: translate3d(6px, -3px, 0);
+    }
+    30%,
+    50%,
+    70% {
+      transform: translate3d(-8px, 4px, 0);
+    }
+    40%,
+    60% {
+      transform: translate3d(8px, -4px, 0);
+    }
+  }
+
+  @keyframes crimsonFlash {
+    0% {
+      box-shadow: inset 0 0 180px rgba(255, 30, 77, 0.65);
+    }
+    100% {
+      box-shadow: inset 0 0 0 rgba(255, 30, 77, 0);
+    }
+  }
+</style>

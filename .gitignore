@@ -1,0 +1,31 @@
+# Dependencies and generated output
+node_modules/
+dist/
+.astro/
+coverage/
+.cache/
+*.tsbuildinfo
+
+# Local credentials (keep sanitized example files versionable)
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# Local agent/editor state
+.pi/
+.vscode/
+.idea/
+
+# Logs and temporary files
+*.log
+logs/
+tmp/
+*.tmp
+*.swp
+*.swo
+*~
+
+# OS metadata
+.DS_Store
+Thumbs.db

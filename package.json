@@ -1,0 +1,15 @@
+{
+  "name": "ruleta-asesina",
+  "type": "module",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "bun scripts/dev.ts",
+    "build": "astro build",
+    "preview": "astro preview",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "astro": "^5.5.0"
+  }
+}
