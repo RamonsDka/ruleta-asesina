@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ruleta Asesina</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; color: #fff4f7; background: #1a1020; font-family: system-ui, sans-serif; }
+  main { min-height: 100vh; padding: 55px 80px 48px; background: radial-gradient(ellipse at 75% 42%, #582032, transparent 55%), #1a1020; }
+  header, footer { display: flex; justify-content: space-between; border-color: #82465b; border-style: solid; border-width: 0; }
+  header { padding-bottom: 24px; border-bottom-width: 1px; }
+  footer { padding-top: 24px; border-top-width: 1px; }
+  .label { color: #fca9c1; font: 600 24px/1.2 monospace; letter-spacing: .13em; }
+  section { display: grid; grid-template-columns: 1fr auto; align-items: center; min-height: 545px; gap: 36px; }
+  h1 { margin: 16px 0 24px; font-size: clamp(56px, 8vw, 128px); line-height: .93; letter-spacing: -.055em; }
+  p { margin: 0; color: #f3c9d4; font-size: 34px; }
+  svg { width: min(34vw, 495px); height: auto; }
+  @media (max-width: 850px) {
+    main { padding: 32px; }
+    section { grid-template-columns: 1fr; padding: 32px 0; }
+    svg { width: min(75vw, 420px); }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header class="label"><span>JUEGO DE ELIMINACIÓN</span><span>FORK</span></header>
+  <section>
+    <div>
+      <h1>Ruleta<br>Asesina</h1>
+      <p>Un sector por cada vida.</p>
+    </div>
+    <svg viewBox="0 0 480 480" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="240" cy="255" r="224" fill="none" stroke="#bc5977" stroke-dasharray="2 9" stroke-width="2"/>
+      <circle cx="240" cy="255" r="204" fill="#251523" stroke="#ff9eae" stroke-width="7"/>
+      <g stroke="#f8a4b8" stroke-width="2" stroke-linejoin="round">
+        <path d="M240 255V68a187 187 0 0 1 162 93.5Z" fill="#83344e"/>
+        <path d="M240 255l162-93.5a187 187 0 0 1 0 187Z" fill="#50283e"/>
+        <path d="M240 255l162 93.5A187 187 0 0 1 240 442Z" fill="#68253a"/>
+        <path d="M240 255v187A187 187 0 0 1 78 348.5Z" fill="#4a2946"/>
+        <path d="M240 255L78 348.5a187 187 0 0 1 0-187Z" fill="#782e48"/>
+        <path d="M240 255L78 161.5A187 187 0 0 1 240 68Z" fill="#49203a"/>
+      </g>
+      <circle cx="240" cy="255" r="55" fill="#1a1020" stroke="#ff9eae" stroke-width="4"/>
+      <path d="M240 280c-11-10-29-22-29-35 0-15 19-18 29-7 10-11 29-8 29 7 0 13-18 25-29 35Z" fill="#ff9eae"/>
+      <path d="M213 28h54l-27 72Z" fill="#fff4f7" stroke="#ff9eae" stroke-width="3" stroke-linejoin="round"/>
+    </svg>
+  </section>
+  <footer class="label"><span>PARTIDAS LOCALES</span><span>EN EL NAVEGADOR</span></footer>
+</main>
+</body>
+</html>
