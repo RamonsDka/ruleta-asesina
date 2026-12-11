@@ -93,7 +93,7 @@ test('keeps the full-size wheel during motion with the pointer anchored at the t
   expect(frame).toMatch(/transform:\s*scale\(1\.2\)/);
   expect(frame).toMatch(/transform-origin:\s*center center/);
   expect(frame).not.toMatch(/mask|clip-path/);
-  expect(page).toMatch(/\.wheel-arena\s*\{[^}]*overflow:\s*hidden/s);
+  expect(page).toMatch(/\.wheel-arena\s*\{[^}]*overflow:\s*clip/s);
   expect(page).not.toContain('wheel-scene');
   expect(page).not.toContain('wheelArena.scroll');
   expect(page).toMatch(/\.wheel-wrapper\s*\{[^}]*width:\s*min\(100cqw,\s*98cqh\)/s);
