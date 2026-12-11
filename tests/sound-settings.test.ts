@@ -9,12 +9,12 @@ describe('sound settings markup', () => {
     const panel = page.match(/<div\b[^>]*id="sound-settings"[^>]*>([\s\S]*?)<\/div>/)?.[1] ?? '';
     expect(panel).toContain('id="sound-settings-title"');
     expect(panel).toContain('id="vol-music"');
-    expect(panel).toContain('id="vol-voice"');
+    expect(panel).not.toContain('id="vol-voice"');
     expect(panel).toContain('id="vol-sfx"');
   });
 
-  test('preserves the three independent sliders and their existing defaults', () => {
-    for (const [id, value] of [['vol-music', '0.35'], ['vol-voice', '0.95'], ['vol-sfx', '0.80']]) {
+  test('preserves the music and effects sliders and their existing defaults', () => {
+    for (const [id, value] of [['vol-music', '0.35'], ['vol-sfx', '0.80']]) {
       expect(page.match(new RegExp(`id="${id}"`, 'g'))).toHaveLength(1);
       expect(page).toMatch(new RegExp(`<input type="range" id="${id}" min="0" max="1" step="0.02" value="${value}"`));
     }

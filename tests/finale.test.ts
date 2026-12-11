@@ -2,11 +2,10 @@ import { expect, test } from 'bun:test';
 
 const page = await Bun.file(new URL('../src/pages/index.astro', import.meta.url)).text();
 
-test('keeps winner names out of the elimination dialog and removes automatic kill-to-win narration', () => {
+test('keeps winner names out of the elimination dialog', () => {
   const murder = page.slice(page.indexOf('id="murder-modal"'), page.indexOf('<!-- NUCLEAR FINALE'));
   expect(murder.includes('winners-announcement')).toBe(false);
   const finish = page.slice(page.indexOf('function finishSpin('), page.indexOf('// Automatic real-time synchronization'));
-  expect(finish.includes('playWinnersAnnouncementVoice')).toBe(false);
   expect(finish.includes('winnerList')).toBe(false);
 });
 
@@ -18,11 +17,12 @@ test('opens the dedicated winner dialog only through the continue action', () =>
   expect(page.includes("murderCloseBtn.addEventListener('click', continueAfterMurder)")).toBe(true);
 });
 
-test('chains the threat to the explosion and English narration rather than detonating immediately', () => {
+test('keeps the visual threat before the game-over modal', () => {
   const finale = page.slice(page.indexOf('function triggerNuclearFinale('), page.indexOf('function closeNukeModal('));
-  expect(finale.includes("playPreparedVoice({ name: '', event: 'nuke' }, detonateFinale)")).toBe(true);
-  expect(finale.includes("playPreparedVoice({ name: '', event: 'game-over' }")).toBe(true);
-  expect(page.includes('GAME OVER FOR EVERYONE')).toBe(true);
+  expect(finale).toContain("winnerModal.classList.add('winner-threat')");
+  expect(finale).toContain('setTimeout(detonateFinale, 1500)');
+  expect(finale).toContain("nukeModal.classList.remove('hidden')");
+  expect(page).toContain('GAME OVER FOR EVERYONE');
 });
 
 test('shotgun spins before firing and holds the action lock through suspense', () => {
@@ -32,7 +32,7 @@ test('shotgun spins before firing and holds the action lock through suspense', (
   let fired = false;
   let rotationAtFire = 0;
   const run = new Function('requestAnimationFrame', 'setTimeout', 'dischargeShotgun', 'drawWheel', 'playTickSound', `
-    let isSpinning = false, isShuffling = false, isGeneratingResources = false, isImportingDiscord = false, isCollectingKick = false;
+    let isSpinning = false, isShuffling = false;
     let finalePhase = 'playing', currentRotation = 0, highlightedSliceIndex = null;
     const state = { isGameOver: false, slices: [1,2,3] };
     const hideWoundBanner = () => {}, renderUI = () => {}, showShotgunWeapon = () => {};
@@ -69,9 +69,9 @@ test('shotgun weapon is visible during suspense, recoils and is removed after th
   expect(page).toContain('@keyframes shotgunPump');
 });
 
-test('plays a prolonged laugh only after the English closing line finishes', () => {
-  expect(page.includes("playPreparedVoice({ name: '', event: 'game-over' }, playFinalLaugh)")).toBe(true);
-  expect(page.includes("function playFinalLaugh()")).toBe(true);
-  expect(page.includes("new Audio('/audio/horror-laugh-long.mp3?v=6')")).toBe(true);
-  expect(page.includes('finalLaughAudio.volume = voiceVolume')).toBe(true);
+test('plays the bundled closing laugh as a game sound effect', () => {
+  const detonation = page.slice(page.indexOf('function detonateFinale('), page.indexOf('function closeNukeModal('));
+  expect(page).toContain("new Audio('/audio/horror-laugh-long.mp3?v=6')");
+  expect(detonation).toContain('finalLaughAudio.volume = sfxVolume');
+  expect(detonation).toContain('finalLaughAudio.play()');
 });

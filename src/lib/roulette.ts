@@ -128,38 +128,8 @@ export function parseParticipants(rawText: string): string[] {
     .filter((line) => line.length > 0);
 }
 
-export function replaceImportedParticipants(
-  rawText: string,
-  members: string[],
-  source: 'discord' | 'kick',
-): { text: string; count: number } {
-  const suffix = ` (${source})`;
-  const sourceTag = new RegExp(`\\s*\\(${source}\\)$`, 'i');
-  const preserved = parseParticipants(rawText).filter(name => !sourceTag.test(name));
-  const unique = new Map<string, string>();
-  for (const member of members) {
-    const name = member.replace(/[\r\n]+/g, ' ').trim().replace(sourceTag, '').trim();
-    if (name && !unique.has(name)) unique.set(name, name);
-  }
-  const imported = [...unique.values()].map(name => name + suffix);
-  return { text: [...preserved, ...imported].join('\n'), count: imported.length };
-}
-
-export function getParticipantsSignature(participants: Participant[]): string {
-  if (participants.length === 0) return '';
-  return participants.map((p) => p.name.trim().toLowerCase()).join('|');
-}
-
-export function canStartSpin(
-  state: GameState,
-  generatedSignature: string | null,
-  isGenerating: boolean
-): boolean {
-  if (isGenerating || state.isGameOver || state.slices.length === 0) {
-    return false;
-  }
-  const currentSig = getParticipantsSignature(state.participants);
-  return currentSig.length > 0 && generatedSignature === currentSig;
+export function canStartSpin(state: GameState): boolean {
+  return !state.isGameOver && state.slices.length > 0;
 }
 
 export function buildWheelSlices(participants: Participant[]): WheelSlice[] {

@@ -8,11 +8,9 @@ import {
   clampWinners,
   createGameState,
   generateRandomSpinProfile,
-  getParticipantsSignature,
   getSliceIndexAtRotation,
   nukeAllSurvivors,
   parseParticipants,
-  replaceImportedParticipants,
   shuffleSlices,
   sortParticipantsForModal,
   sortParticipantsForRoster,
@@ -22,22 +20,6 @@ describe('Ruleta Asesina core mechanics', () => {
   test('parses participant lines automatically ignoring blank lines and trimming spaces', () => {
     const raw = '  Juan \n\n Maria\nPedro  \n   ';
     expect(parseParticipants(raw)).toEqual(['Juan', 'Maria', 'Pedro']);
-  });
-
-  test('source imports coexist, refresh independently and deduplicate exact names while preserving case-distinct users', () => {
-    const discord = replaceImportedParticipants('Manual\nManual', [' Alice ', 'alice', 'Alice', 'Bob'], 'discord');
-    expect(discord).toEqual({ text: 'Manual\nManual\nAlice (discord)\nalice (discord)\nBob (discord)', count: 3 });
-    const kick = replaceImportedParticipants(discord.text, ['Alice (kick)', 'ALICE (KICK)', 'Alice (kick)', 'Carlos (kick)'], 'kick');
-    expect(kick.text).toBe('Manual\nManual\nAlice (discord)\nalice (discord)\nBob (discord)\nAlice (kick)\nALICE (kick)\nCarlos (kick)' );
-    const refreshed = replaceImportedParticipants(kick.text, ['Bob'], 'discord');
-    expect(refreshed.text).toBe('Manual\nManual\nAlice (kick)\nALICE (kick)\nCarlos (kick)\nBob (discord)');
-    expect(replaceImportedParticipants(refreshed.text, ['Bob'], 'discord')).toEqual(refreshed);
-    expect(replaceImportedParticipants(refreshed.text, [], 'kick').text).toBe('Manual\nManual\nBob (discord)');
-  });
-
-  test('source imports only treat a terminal platform tag as ownership', () => {
-    const result = replaceImportedParticipants('Group (discord) guest\nOld (DISCORD)\nOther (kick)', ['New\nName', '', '  '], 'discord');
-    expect(result).toEqual({ text: 'Group (discord) guest\nOther (kick)\nNew Name (discord)', count: 1 });
   });
 
   test('shotgun resolves geometric impacts simultaneously, including repeated hits and misses', () => {
@@ -290,19 +272,10 @@ describe('Ruleta Asesina core mechanics', () => {
     ]);
   });
 
-  test('canStartSpin blocks spinning until resources are generated for the current participant list', () => {
-    const state = createGameState('Ana\nBeto\nCarlos', 2, 1);
-    const sig = getParticipantsSignature(state.participants);
-
-    // Blocked when resources have not been generated yet
-    expect(canStartSpin(state, null, false)).toBe(false);
-    // Blocked while generation is in progress
-    expect(canStartSpin(state, sig, true)).toBe(false);
-    // Allowed once generatedSignature matches current participants
-    expect(canStartSpin(state, sig, false)).toBe(true);
-
-    // If a new participant is added to the textarea, signature changes and spin is blocked again
-    const updatedState = createGameState('Ana\nBeto\nCarlos\nNuevo', 2, 1);
-    expect(canStartSpin(updatedState, sig, false)).toBe(false);
+  test('canStartSpin accepts a populated wheel and rejects empty or finished games', () => {
+    const state = createGameState('Ana\nBeto', 1, 1);
+    expect(canStartSpin(createGameState('', 1, 1))).toBe(false);
+    expect(canStartSpin(state)).toBe(true);
+    expect(canStartSpin(applySpinHit(state, 0))).toBe(false);
   });
 });

@@ -64,20 +64,12 @@ import Layout from '../layouts/Layout.astro';
           ¿ESTÁN PREPARADOS PARA MORIR?
         </p>
 
-        <div class="welcome-audio-status" id="welcome-audio-status">
-          🔊 La Purga en la bienvenida · Al entrar comienza la música de Saw.
-        </div>
-
         <div class="welcome-actions">
           <button type="button" class="btn-welcome-enter" id="welcome-enter-btn">
             🩸 SÍ, ENTRAR A MORIR 🔪
           </button>
         </div>
       </div>
-    </div>
-
-    <div class="youtube-music" aria-hidden="true" inert>
-      <div id="youtube-music-player"></div>
     </div>
 
     <!-- LEFT / CENTER STAGE: THE DEATH ROULETTE -->
@@ -104,16 +96,10 @@ import Layout from '../layouts/Layout.astro';
         </button>
         <div class="volume-mixer" id="sound-settings" popover="auto" aria-labelledby="sound-settings-title">
           <h2 id="sound-settings-title">CONFIGURACIÓN DE SONIDO</h2>
-          <a class="sound-credits" href="https://www.youtube.com/watch?v=GBdGo3YgKdc" target="_blank" rel="noopener">Bienvenida: La Purga ↗</a>
-          <a class="sound-credits" href="https://www.youtube.com/watch?v=LxZrXaBr9zs" target="_blank" rel="noopener">Música de fondo: tema de Saw ↗</a>
-          <p class="sound-credits" id="music-status" role="status">Conectando con YouTube…</p>
+          <p class="sound-credits">Música: The Dread, de Kevin MacLeod (CC BY 4.0).</p>
           <label class="vol-item" title="Volumen de Música de Fondo">
             <span class="vol-label">🎵 MÚSICA</span>
             <input type="range" id="vol-music" min="0" max="1" step="0.02" value="0.35" />
-          </label>
-          <label class="vol-item" title="Volumen de Voces">
-            <span class="vol-label">🎙️ VOCES</span>
-            <input type="range" id="vol-voice" min="0" max="1" step="0.02" value="0.95" />
           </label>
           <label class="vol-item" title="Volumen de Sonidos de la Ruleta">
             <span class="vol-label">🔊 RULETA</span>
@@ -192,7 +178,7 @@ import Layout from '../layouts/Layout.astro';
                 </g>
               </svg>
             </div>
-            <button type="button" class="wheel-center-btn" id="center-spin-btn" aria-label="Girar Ruleta">
+            <button type="button" class="wheel-center-btn" id="center-spin-btn" aria-label="Girar Ruleta" disabled>
               <span class="center-icon">🔪</span>
               <span class="center-text">GIRAR</span>
             </button>
@@ -213,10 +199,7 @@ import Layout from '../layouts/Layout.astro';
         </div>
 
         <div class="action-buttons">
-          <button type="button" class="btn-generate-main" id="generate-main-btn">
-            🎙️ GENERAR RECURSOS
-          </button>
-          <button type="button" class="btn-spin-main hidden" id="spin-btn" disabled>
+          <button type="button" class="btn-spin-main" id="spin-btn" disabled>
             <span class="btn-bolt">⚡</span> GIRAR POR TURNO
           </button>
           <button type="button" class="btn-shotgun" id="shotgun-btn" disabled title="Disparo de perdigones: elimina todas las vidas de los alcanzados">💥 ESCOPETAZO</button>
@@ -297,27 +280,6 @@ import Layout from '../layouts/Layout.astro';
             placeholder="Escribe un participante por línea..."
             spellcheck="false"
           ></textarea>
-          <div class="import-buttons-row">
-            <button type="button" class="btn-import-discord" id="btn-import-discord">🎧 Traer a los de la sala</button>
-            <button type="button" class="btn-kick-start" id="btn-kick-start">🟢 Iniciar Convocatoria Kick</button>
-            <button type="button" class="btn-kick-stop" id="btn-kick-stop" style="display: none;" disabled>🛑 Detener e Importar</button>
-          </div>
-          <div class="kick-rollcall-panel" id="kick-rollcall-panel">
-            <div class="kick-input-row">
-              <input
-                type="text"
-                id="kick-keyword-input"
-                class="kick-keyword-input"
-                placeholder="Palabra clave (ej. !ruleta)"
-                value="!ruleta"
-                spellcheck="false"
-              />
-              <span class="kick-status-badge" id="kick-status-badge" style="display: none;">0 en chat</span>
-            </div>
-          </div>
-          <button type="button" class="btn-sidebar-generate" id="sidebar-generate-btn">
-            🎙️ GENERAR RECURSOS DE VOZ
-          </button>
         </div>
 
         <!-- Live Roster Status (Sorted: fewest lives -> most lives, then A-Z) -->
@@ -421,7 +383,7 @@ import Layout from '../layouts/Layout.astro';
       <div class="roster-fullscreen-container">
         <header class="roster-fullscreen-header">
           <div>
-            <p class="roster-fullscreen-kicker">ESTADO GENERAL · TRATAMIENTO DE VOZ AUTOMÁTICO, CORREGIBLE POR PARTICIPANTE</p>
+            <p class="roster-fullscreen-kicker">ESTADO GENERAL</p>
             <h2 class="roster-fullscreen-title" id="roster-modal-title">
               👥 LISTA DE PARTICIPANTES Y CAÍDOS
             </h2>
@@ -444,12 +406,6 @@ import Layout from '../layouts/Layout.astro';
 </Layout>
 
 <script>
-  import { setupBackgroundMusic } from '../lib/background-music';
-  import {
-    buildVoicePhrase, createShuffledPicker, getGenericVoiceResourcePlan, getVoiceClipKey, getVoiceResourcePlan, getVoiceUrl, isVoiceResponseCurrent,
-    normalizeVoiceName, resolveVoiceGender, SPIN_PHRASES, voiceEventForHit, voiceVariantCount,
-    type VoiceEvent, type VoiceGenderChoice, type VoiceRequest,
-  } from '../lib/horror-voice';
   import {
     applySpinHit,
     applyShotgunBlast,
@@ -459,10 +415,8 @@ import Layout from '../layouts/Layout.astro';
     createGameState,
     cryptoRandomFloat,
     generateRandomSpinProfile,
-    getParticipantsSignature,
     getSliceIndexAtRotation,
     nukeAllSurvivors,
-    replaceImportedParticipants,
     shuffleSlices,
     sortParticipantsForModal,
     sortParticipantsForRoster,
@@ -481,195 +435,13 @@ import Layout from '../layouts/Layout.astro';
     '/gifs/nuke-02.gif?v=2',
     '/gifs/nuke-04.gif?v=2',
   ];
-  const nextSpinVariant = createShuffledPicker(SPIN_PHRASES.map((_, index) => index));
-  const outcomeVariantPickers = new Map<string, () => number>();
-  const voiceGenderChoices = new Map<string, VoiceGenderChoice>();
   let gifDeck: string[] = [];
   let nukeGifIndex = 0;
-  let activeVoiceAudio: HTMLAudioElement | null = null;
   const finalLaughAudio = new Audio('/audio/horror-laugh-long.mp3?v=6');
   finalLaughAudio.preload = 'auto';
-  let generatedSignature: string | null = null;
-  let isGeneratingResources = false;
-  let isImportingDiscord = false;
-  let isCollectingKick = false;
-  let kickPollInterval: ReturnType<typeof setInterval> | null = null;
-  const playerAudioBank = new Map<string, HTMLAudioElement>();
-  const genericAudioBank = new Map<string, HTMLAudioElement>();
-
-  async function loadGenericVoices() {
-    await Promise.all(getGenericVoiceResourcePlan().map(async request => {
-      genericAudioBank.set(getVoiceClipKey(request), await loadSingleAudioResource(request));
-    }));
-  }
-
-  function getPlayerVoiceGender(name: string) {
-    return resolveVoiceGender(name, voiceGenderChoices.get(normalizeVoiceName(name)));
-  }
-
-  function voicePreparationSignature() {
-    return JSON.stringify([state.initialLives, state.participants.map(p => [p.name, getPlayerVoiceGender(p.name)])]);
-  }
-
-  function voiceUrl(request: VoiceRequest): string {
-    return getVoiceUrl(request, window.location.href);
-  }
-
-  async function loadSingleAudioResource(request: VoiceRequest): Promise<HTMLAudioElement> {
-    // The voice server caches outside public/ so Astro does not reload mid-generation.
-    const deadline = Date.now() + 90000;
-    let response: Response;
-    do {
-      response = await fetch(voiceUrl(request), { signal: AbortSignal.timeout(15000) });
-      if (response.status !== 202) break;
-      await new Promise(resolve => setTimeout(resolve, 2000));
-    } while (Date.now() < deadline);
-    if (!response.ok || response.status === 202) throw new Error(`No se pudo generar la voz de ${request.name || 'la cacería'}`);
-    if (!isVoiceResponseCurrent(request, response)) {
-      throw new Error('El servidor devolvió una voz de otra versión. Recargá la página y volvé a generar los recursos');
-    }
-    const blob = await response.blob();
-    if (blob.size < 16000) throw new Error('La voz está incompleta. Volvé a generar los recursos.');
-    const blobUrl = URL.createObjectURL(blob);
-    const audio = new Audio();
-    audio.preload = 'auto';
-    try {
-      await new Promise<void>((resolve, reject) => {
-        const cleanup = () => {
-          clearTimeout(timer);
-          audio.onloadeddata = null;
-          audio.onerror = null;
-        };
-        const timer = setTimeout(() => { cleanup(); reject(new Error('Tiempo de carga de audio agotado')); }, 20000);
-        audio.onloadeddata = () => {
-          cleanup();
-          if (!Number.isFinite(audio.duration) || audio.duration < (request.event === 'game-over' ? 1 : 2)) reject(new Error('Recurso de voz truncado'));
-          else resolve();
-        };
-        audio.onerror = () => { cleanup(); reject(new Error('Recurso de voz inválido')); };
-        audio.src = blobUrl;
-        audio.load();
-      });
-      return audio;
-    } catch (error) {
-      URL.revokeObjectURL(blobUrl);
-      throw error;
-    }
-  }
-
-  async function generateAllVoiceResources() {
-    if (isGeneratingResources || isSpinning || isShuffling || isImportingDiscord || isCollectingKick || finalePhase !== 'playing' || state.participants.length === 0) return;
-    const targetSig = getParticipantsSignature(state.participants);
-    const optionsSig = voicePreparationSignature();
-    const names = Array.from(new Set(state.participants.map(p => p.name.trim())));
-    const requests: VoiceRequest[] = [];
-    for (const name of names) requests.push(...getVoiceResourcePlan(name, getPlayerVoiceGender(name), state.initialLives));
-    const missing = requests.filter(request => !playerAudioBank.has(getVoiceClipKey(request)));
-    isGeneratingResources = true;
-    generatedSignature = null;
-    renderUI();
-    let completed = 0;
-    try {
-      // Keep synthesis bounded; never declare resources ready after a timeout or failed clip.
-      for (let i = 0; i < missing.length; i += 6) {
-        turnStatus.textContent = `🎙️ Preparando voces de participantes: ${completed}/${missing.length} audios...`;
-        generateMainBtn.textContent = `⏳ GENERANDO (${completed}/${missing.length})...`;
-        sidebarGenerateBtn.textContent = generateMainBtn.textContent;
-        const batch = missing.slice(i, i + 6);
-        const results = await Promise.allSettled(batch.map(loadSingleAudioResource));
-        results.forEach((result, index) => {
-          if (result.status === 'fulfilled') {
-            playerAudioBank.set(getVoiceClipKey(batch[index]), result.value);
-            completed++;
-          }
-        });
-        const failed = results.find(result => result.status === 'rejected');
-        if (failed?.status === 'rejected') throw failed.reason;
-      }
-      if (getParticipantsSignature(state.participants) === targetSig && voicePreparationSignature() === optionsSig) {
-        generatedSignature = targetSig;
-        turnStatus.textContent = `✅ Voces de ${names.length} participantes listas. La narración genérica ya está preparada al iniciar.`;
-      } else {
-        turnStatus.textContent = '⚠️ Cambió la lista o el tratamiento de voz. Volvé a generar los recursos.';
-      }
-    } catch (error) {
-      turnStatus.textContent = `⚠️ ${error instanceof Error ? error.message : 'Falló la generación'}. Volvé a intentar; se conservan los audios listos.`;
-    } finally {
-      isGeneratingResources = false;
-      renderUI();
-    }
-  }
-
-  function playPreparedVoice(request: VoiceRequest, onEndedCallback?: () => void) {
-    if (activeVoiceAudio) {
-      activeVoiceAudio.onended = null;
-      activeVoiceAudio.onerror = null;
-      activeVoiceAudio.pause();
-      activeVoiceAudio.currentTime = 0;
-    }
-    window.speechSynthesis?.cancel();
-    if (voiceVolume <= 0) { onEndedCallback?.(); return; }
-    const key = getVoiceClipKey(request);
-    const audio = playerAudioBank.get(key) ?? genericAudioBank.get(key) ?? new Audio(voiceUrl(request));
-    activeVoiceAudio = audio;
-    audio.volume = voiceVolume;
-    audio.currentTime = 0;
-    let finished = false;
-    let fallingBack = false;
-    const done = () => {
-      if (finished || activeVoiceAudio !== audio) return;
-      finished = true;
-      audio.onended = null;
-      audio.onerror = null;
-      onEndedCallback?.();
-    };
-    const fallback = () => {
-      if (finished || fallingBack || activeVoiceAudio !== audio) return;
-      fallingBack = true;
-      audio.pause();
-      audio.onended = null;
-      audio.onerror = null;
-      if (!('speechSynthesis' in window)) { done(); return; }
-      const utter = new SpeechSynthesisUtterance(buildVoicePhrase(request));
-      utter.lang = request.event === 'game-over' ? 'en-US' : 'es-MX';
-      utter.volume = voiceVolume;
-      utter.pitch = 0.5;
-      utter.rate = 0.98;
-      utter.onend = done;
-      utter.onerror = done;
-      window.speechSynthesis.speak(utter);
-    };
-    audio.onended = done;
-    audio.onerror = fallback;
-    audio.play().catch(fallback);
-  }
-
-  function playPlayerOutcomeVoice(
-    playerName: string,
-    event: VoiceEvent,
-    onEndedCallback?: () => void,
-    remainingLives?: number,
-    plural = false
-  ) {
-    const pickerKey = `${normalizeVoiceName(playerName)}:${event}`;
-    let pick = outcomeVariantPickers.get(pickerKey);
-    if (!pick) {
-      pick = createShuffledPicker(Array.from({ length: voiceVariantCount(event) }, (_, i) => i));
-      outcomeVariantPickers.set(pickerKey, pick);
-    }
-    playPreparedVoice({ name: playerName, event, gender: getPlayerVoiceGender(playerName), remainingLives, variant: pick(), plural }, onEndedCallback);
-  }
-
-  function playWinnersAnnouncementVoice() {
-    if (hasPlayedWinnerVoiceThisRound || !state.isGameOver || state.winners.length === 0) return;
-    hasPlayedWinnerVoiceThisRound = true;
-    let index = 0;
-    const announceNext = () => {
-      if (finalePhase !== 'winners' || index >= state.winners.length) return;
-      playPlayerOutcomeVoice(state.winners[index++].name, 'win', announceNext);
-    };
-    announceNext();
-  }
+  const backgroundMusic = new Audio('/audio/music-01.mp3');
+  backgroundMusic.loop = true;
+  backgroundMusic.preload = 'none';
 
   const canvas = document.getElementById('roulette-canvas') as HTMLCanvasElement;
   const ctx = canvas.getContext('2d')!;
@@ -678,13 +450,6 @@ import Layout from '../layouts/Layout.astro';
   const winnersSelect = document.getElementById('winners-select') as HTMLSelectElement;
   const spinBtn = document.getElementById('spin-btn') as HTMLButtonElement;
   const shotgunBtn = document.getElementById('shotgun-btn') as HTMLButtonElement;
-  const generateMainBtn = document.getElementById('generate-main-btn') as HTMLButtonElement;
-  const sidebarGenerateBtn = document.getElementById('sidebar-generate-btn') as HTMLButtonElement;
-  const btnImportDiscord = document.getElementById('btn-import-discord') as HTMLButtonElement;
-  const kickKeywordInput = document.getElementById('kick-keyword-input') as HTMLInputElement;
-  const kickStatusBadge = document.getElementById('kick-status-badge') as HTMLElement;
-  const btnKickStart = document.getElementById('btn-kick-start') as HTMLButtonElement;
-  const btnKickStop = document.getElementById('btn-kick-stop') as HTMLButtonElement;
   const finishGameBtn = document.getElementById('finish-game-btn') as HTMLButtonElement;
   const centerSpinBtn = document.getElementById('center-spin-btn') as HTMLButtonElement;
   const shuffleBtn = document.getElementById('shuffle-btn') as HTMLButtonElement;
@@ -729,42 +494,19 @@ import Layout from '../layouts/Layout.astro';
 
   const welcomeModal = document.getElementById('welcome-modal') as HTMLElement;
   const welcomeEnterBtn = document.getElementById('welcome-enter-btn') as HTMLButtonElement;
-  const youtubeMusicPlayer = document.getElementById('youtube-music-player') as HTMLElement;
-  const musicStatus = document.getElementById('music-status') as HTMLElement;
   const volMusicInput = document.getElementById('vol-music') as HTMLInputElement;
-  const volVoiceInput = document.getElementById('vol-voice') as HTMLInputElement;
   const volSfxInput = document.getElementById('vol-sfx') as HTMLInputElement;
   const bloodCanvas = document.getElementById('blood-canvas') as HTMLCanvasElement;
   const bloodTitleAnchor = document.getElementById('blood-title-anchor') as HTMLElement;
   const bloodQuestionAnchor = document.getElementById('blood-question-anchor') as HTMLElement;
-  let hasPlayedWinnerVoiceThisRound = false;
   let finalePhase: 'playing' | 'elimination' | 'winners' | 'threat' | 'game-over' = 'playing';
   let bloodAnimActive = true;
 
-  let musicVolume = Number(volMusicInput.value);
-  let voiceVolume = Number(volVoiceInput.value);
+  backgroundMusic.volume = Number(volMusicInput.value);
   let sfxVolume = Number(volSfxInput.value);
 
-  const backgroundMusic = setupBackgroundMusic(youtubeMusicPlayer, musicVolume, musicStatus);
-
-  function ensureBackgroundMusic() {
-    backgroundMusic.setVolume(musicVolume);
-    backgroundMusic.play();
-  }
-
-  window.addEventListener('pointerdown', ensureBackgroundMusic, { passive: true });
-  window.addEventListener('keydown', ensureBackgroundMusic);
-
   volMusicInput.addEventListener('input', () => {
-    musicVolume = Number(volMusicInput.value);
-    ensureBackgroundMusic();
-  });
-
-  volVoiceInput.addEventListener('input', () => {
-    voiceVolume = Number(volVoiceInput.value);
-    if (activeVoiceAudio) {
-      activeVoiceAudio.volume = voiceVolume;
-    }
+    backgroundMusic.volume = Number(volMusicInput.value);
   });
 
   volSfxInput.addEventListener('input', () => {
@@ -1358,65 +1100,25 @@ import Layout from '../layouts/Layout.astro';
 
     renderFullscreenRosterModal();
 
-    const busy = isSpinning || isShuffling || isGeneratingResources || isImportingDiscord || isCollectingKick || finalePhase !== 'playing';
-    resetBtn.disabled = busy || finalePhase === 'threat';
+    const busy = isSpinning || isShuffling || finalePhase !== 'playing';
+    resetBtn.disabled = busy;
     participantsInput.disabled = busy;
     livesSelect.disabled = busy;
     winnersSelect.disabled = busy;
-    if (btnImportDiscord) {
-      btnImportDiscord.disabled = busy;
-    }
-    if (kickKeywordInput) {
-      kickKeywordInput.disabled = busy || isCollectingKick;
-    }
-    if (btnKickStart) {
-      btnKickStart.disabled = busy && !isCollectingKick;
-    }
-    if (btnKickStop) {
-      btnKickStop.disabled = !isCollectingKick;
-    }
-    const resourcesReady = canStartSpin(state, generatedSignature, isGeneratingResources);
-    const needsResources =
-      !state.isGameOver && state.slices.length > 0 && !resourcesReady;
-    const canSpin = !busy && resourcesReady;
+    const canSpin = !busy && canStartSpin(state);
     const readyToNuke = finalePhase === 'winners' && !state.nuked;
-
-    generateMainBtn.classList.toggle('hidden', !needsResources);
-    generateMainBtn.disabled = busy || state.participants.length === 0;
-    if (!isGeneratingResources) {
-      generateMainBtn.textContent = '🎙️ GENERAR RECURSOS';
-    }
-
-    sidebarGenerateBtn.disabled = busy || state.participants.length === 0 || !needsResources;
-    sidebarGenerateBtn.classList.toggle('is-ready', !needsResources && state.participants.length > 0);
-    if (!isGeneratingResources) {
-      sidebarGenerateBtn.textContent = needsResources
-        ? '🎙️ GENERAR RECURSOS DE VOZ'
-        : '✅ RECURSOS DE VOZ LISTOS';
-    }
 
     shotgunBtn.disabled = busy || state.isGameOver || state.slices.length === 0;
     spinBtn.disabled = !canSpin;
-    spinBtn.classList.toggle('hidden', needsResources || readyToNuke);
+    spinBtn.classList.toggle('hidden', readyToNuke);
     finishGameBtn.classList.add('hidden');
 
-    centerSpinBtn.disabled = !canSpin && !readyToNuke && !needsResources;
+    centerSpinBtn.disabled = !canSpin && !readyToNuke;
     const centerIcon = centerSpinBtn.querySelector('.center-icon') as HTMLElement;
     const centerText = centerSpinBtn.querySelector('.center-text') as HTMLElement;
-    if (readyToNuke) {
-      centerIcon.textContent = '🏆';
-      centerText.textContent = 'FINALIZAR';
-      centerSpinBtn.classList.remove('center-btn-nuke', 'center-btn-locked');
-    } else if (needsResources) {
-      centerIcon.textContent = isGeneratingResources ? '⏳' : '🎙️';
-      centerText.textContent = isGeneratingResources ? 'CARGANDO' : 'GENERAR';
-      centerSpinBtn.classList.add('center-btn-locked');
-      centerSpinBtn.classList.remove('center-btn-nuke');
-    } else {
-      centerIcon.textContent = '🔪';
-      centerText.textContent = 'GIRAR';
-      centerSpinBtn.classList.remove('center-btn-nuke', 'center-btn-locked');
-    }
+    centerIcon.textContent = readyToNuke ? '🏆' : '🔪';
+    centerText.textContent = readyToNuke ? 'FINALIZAR' : 'GIRAR';
+    centerSpinBtn.setAttribute('aria-label', readyToNuke ? 'Finalizar juego' : 'Girar Ruleta');
 
     shuffleBtn.disabled = busy || state.slices.length < 2 || state.isGameOver;
 
@@ -1424,32 +1126,23 @@ import Layout from '../layouts/Layout.astro';
   }
 
   function reloadFromInputs() {
-    if (isSpinning || isShuffling || isGeneratingResources || isImportingDiscord || (typeof isCollectingKick !== 'undefined' && isCollectingKick) || finalePhase === 'threat') return;
+    if (isSpinning || isShuffling || finalePhase === 'threat') return;
     finalePhase = 'playing';
     winnerModal.classList.add('hidden');
     murderModal.classList.add('hidden');
     nukeModal.classList.add('hidden');
-    if (activeVoiceAudio) {
-      activeVoiceAudio.onended = null;
-      activeVoiceAudio.onerror = null;
-      activeVoiceAudio.pause();
-    }
-    window.speechSynthesis?.cancel();
+    finalLaughAudio.pause();
+    finalLaughAudio.currentTime = 0;
     const raw = participantsInput.value;
     const lives = Number(livesSelect.value);
-    if (lives !== state.initialLives) generatedSignature = null;
     const winners = Number(winnersSelect.value);
     state = createGameState(raw, lives, winners);
     currentRotation = 0;
     highlightedSliceIndex = null;
-    hasPlayedWinnerVoiceThisRound = false;
     hideWoundBanner();
 
-    const resourcesReady = canStartSpin(state, generatedSignature, isGeneratingResources);
     if (state.slices.length === 0) {
       turnStatus.textContent = 'Escribí al menos un participante en la lista para activar la ruleta.';
-    } else if (!resourcesReady) {
-      turnStatus.innerHTML = `🎙️ Participantes cargados (${state.participants.length}). Presioná <strong>GENERAR RECURSOS</strong> para habilitar el giro.`;
     } else {
       turnStatus.textContent = `Ruleta lista: ${state.participants.length} jugadores · ${state.slices.length} sectores · Meta: ${state.winnersCount} ganador(es).`;
     }
@@ -1457,7 +1150,7 @@ import Layout from '../layouts/Layout.astro';
   }
 
   function updateWinnersGoalOnly() {
-    if (isSpinning || isShuffling || isImportingDiscord || isCollectingKick || finalePhase !== 'playing') return;
+    if (isSpinning || isShuffling || finalePhase !== 'playing') return;
     const newGoal = clampWinners(Number(winnersSelect.value));
     const aliveParticipants = state.participants.filter((p) => !p.eliminated);
     const reachedWinners =
@@ -1482,7 +1175,7 @@ import Layout from '../layouts/Layout.astro';
   }
 
   function animateShuffle() {
-    if (isSpinning || isShuffling || isImportingDiscord || isCollectingKick || finalePhase !== 'playing' || state.slices.length < 2) return;
+    if (isSpinning || isShuffling || finalePhase !== 'playing' || state.slices.length < 2) return;
 
     isShuffling = true;
     highlightedSliceIndex = null;
@@ -1577,7 +1270,6 @@ import Layout from '../layouts/Layout.astro';
     winnerModal.classList.remove('winner-threat', 'hidden');
     turnStatus.textContent = '🏆 La ruleta tiene su veredicto.';
     renderUI();
-    playWinnersAnnouncementVoice();
     winnerFinishBtn.focus();
   }
 
@@ -1594,15 +1286,15 @@ import Layout from '../layouts/Layout.astro';
   }
 
   function triggerNuclearFinale() {
-    if (isImportingDiscord || isCollectingKick || finalePhase !== 'winners' || !state.isGameOver || state.nuked) return;
+    if (finalePhase !== 'winners' || !state.isGameOver || state.nuked) return;
     finalePhase = 'threat';
     winnerModal.classList.add('winner-threat');
     winnerFinishBtn.disabled = true;
-    winnerFinishBtn.textContent = 'ESCUCHÁ EL VEREDICTO...';
+    winnerFinishBtn.textContent = 'FINALIZANDO…';
     winnerMessage.textContent = '¿PENSASTE QUE IBA A TERMINAR ACÁ?';
     turnStatus.textContent = 'La casa todavía no terminó con ustedes.';
     renderUI();
-    playPreparedVoice({ name: '', event: 'nuke' }, detonateFinale);
+    setTimeout(detonateFinale, 1500);
   }
 
   function detonateFinale() {
@@ -1621,16 +1313,9 @@ import Layout from '../layouts/Layout.astro';
     turnStatus.textContent = 'GAME OVER FOR EVERYONE. No quedan sobrevivientes.';
     renderUI();
     nukeModal.classList.remove('hidden');
-    playPreparedVoice({ name: '', event: 'game-over' }, playFinalLaugh);
+    finalLaughAudio.volume = sfxVolume;
+    void finalLaughAudio.play().catch(() => {});
     nukeCloseBtn.focus();
-  }
-
-  function playFinalLaugh() {
-    if (finalePhase !== 'game-over' || voiceVolume <= 0) return;
-    finalLaughAudio.currentTime = 0;
-    finalLaughAudio.volume = voiceVolume;
-    activeVoiceAudio = finalLaughAudio;
-    finalLaughAudio.play().catch(() => {});
   }
 
   function closeNukeModal() {
@@ -1679,32 +1364,7 @@ import Layout from '../layouts/Layout.astro';
       } else {
         subEl.textContent = `${p.lives} de ${p.maxLives} vidas restantes`;
       }
-      const voiceLabel = document.createElement('label');
-      voiceLabel.className = 'voice-gender-label';
-      voiceLabel.textContent = 'Tratamiento de voz: ';
-      const genderSelect = document.createElement('select');
-      genderSelect.className = 'voice-gender-choice';
-      genderSelect.setAttribute('aria-label', `Tratamiento de voz de ${p.name}`);
-      genderSelect.disabled = isSpinning || isShuffling || isGeneratingResources || isImportingDiscord || isCollectingKick;
-      const detected = resolveVoiceGender(p.name);
-      const detectedLabel = detected === 'feminine' ? 'femenino' : detected === 'masculine' ? 'masculino' : 'neutro';
-      for (const [value, text] of [
-        ['auto', `Automático (${detectedLabel})`], ['feminine', 'Femenino'], ['masculine', 'Masculino'], ['neutral', 'Neutro'],
-      ]) {
-        const option = document.createElement('option');
-        option.value = value;
-        option.textContent = text;
-        genderSelect.appendChild(option);
-      }
-      genderSelect.value = voiceGenderChoices.get(normalizeVoiceName(p.name)) ?? 'auto';
-      genderSelect.addEventListener('change', () => {
-        voiceGenderChoices.set(normalizeVoiceName(p.name), genderSelect.value as VoiceGenderChoice);
-        generatedSignature = null;
-        turnStatus.textContent = '🎙️ Tratamiento de voz actualizado. Generá los recursos para usar las nuevas frases.';
-        renderUI();
-      });
-      voiceLabel.appendChild(genderSelect);
-      infoWrap.append(nameEl, subEl, voiceLabel);
+      infoWrap.append(nameEl, subEl);
 
       const heartsWrap = document.createElement('div');
       heartsWrap.className = 'modal-player-hearts';
@@ -1770,7 +1430,7 @@ import Layout from '../layouts/Layout.astro';
   }
 
   function fireShotgun() {
-    if (isSpinning || isShuffling || isGeneratingResources || isImportingDiscord || isCollectingKick || finalePhase !== 'playing' || state.isGameOver || !state.slices.length) return;
+    if (isSpinning || isShuffling || finalePhase !== 'playing' || state.isGameOver || !state.slices.length) return;
     isSpinning = true;
     hideWoundBanner();
     highlightedSliceIndex = null;
@@ -1895,10 +1555,8 @@ import Layout from '../layouts/Layout.astro';
     if (
       isSpinning ||
       isShuffling ||
-      (typeof isImportingDiscord !== 'undefined' && isImportingDiscord) ||
-      (typeof isCollectingKick !== 'undefined' && isCollectingKick) ||
       finalePhase !== 'playing' ||
-      !canStartSpin(state, generatedSignature, isGeneratingResources)
+      !canStartSpin(state)
     ) {
       return;
     }
@@ -1920,9 +1578,7 @@ import Layout from '../layouts/Layout.astro';
     const startTime = performance.now();
     let lastTickSlice = -1;
 
-    const spinVariant = nextSpinVariant();
-    playPreparedVoice({ name: '', event: 'spin', variant: spinVariant });
-    turnStatus.textContent = `🔪 ${SPIN_PHRASES[spinVariant]}`;
+    turnStatus.textContent = '🔪 Girando la ruleta…';
 
     function animate(now: number) {
       const elapsed = Math.min(1, (now - startTime) / duration);
@@ -1974,245 +1630,16 @@ import Layout from '../layouts/Layout.astro';
 
     if (outcome.assassinated) {
       playAssassinationSound();
-      playPlayerOutcomeVoice(outcome.participantName, 'kill');
       turnStatus.textContent = `💀 ${outcome.participantName} perdió su última vida en el turno #${outcome.turn}. La casa tiene una nueva víctima.`;
       showMurderModal(outcome.participantName);
     } else {
       playWoundSound();
-      playPlayerOutcomeVoice(outcome.participantName, voiceEventForHit(outcome.remainingLives), undefined, outcome.remainingLives);
       arenaRoot.classList.add('hit-flash');
       setTimeout(() => arenaRoot.classList.remove('hit-flash'), 400);
       turnStatus.textContent = outcome.remainingLives === 1
         ? `🩸 ${outcome.participantName}, solo te queda UNA VIDA. La casa ya está siguiendo tu rastro...`
         : `🩸 Turno #${outcome.turn}: ${outcome.participantName} recibió un corte. Le quedan ${outcome.remainingLives} vidas.`;
       showWoundBanner(outcome.participantName, outcome.remainingLives);
-    }
-  }
-
-  async function importDiscordVoiceRoster() {
-    if (isSpinning || isShuffling || isGeneratingResources || isImportingDiscord || (typeof isCollectingKick !== 'undefined' && isCollectingKick) || finalePhase !== 'playing') {
-      return;
-    }
-
-    isImportingDiscord = true;
-    renderUI();
-    btnImportDiscord.textContent = '⏳ Esperando autorización en Discord Desktop (hasta 60s)...';
-    turnStatus.textContent = '⏳ Conectando con Discord Desktop... Aprobá la solicitud en la aplicación si aparece.';
-
-    try {
-      const res = await fetch('http://127.0.0.1:4323/roster', {
-        method: 'GET',
-        mode: 'cors',
-        signal: AbortSignal.timeout(120000),
-      });
-
-      if (!res.ok) {
-        throw new Error(`HTTP ${res.status}`);
-      }
-
-      const data = (await res.json()) as {
-        success: boolean;
-        channelName?: string;
-        members?: string[];
-        message?: string;
-        code?: string;
-      };
-
-      if (data.success && Array.isArray(data.members)) {
-        const imported = replaceImportedParticipants(participantsInput.value, data.members, 'discord');
-        participantsInput.value = imported.text;
-        isImportingDiscord = false;
-        reloadFromInputs();
-        turnStatus.textContent = imported.count === 0
-          ? `⚠️ La sala "${data.channelName || 'desconocida'}" no tiene participantes para importar. Se quitaron las entradas anteriores de Discord; las demás se conservan.`
-          : `🎧 Se importaron ${imported.count} participantes de "${data.channelName || 'canal de voz'}" con (discord). Presioná GENERAR RECURSOS para girar.`;
-      } else {
-        turnStatus.textContent = data.message || '⚠️ Falló la importación desde Discord Desktop.';
-      }
-    } catch {
-      turnStatus.textContent =
-        '⚠️ No se pudo conectar con el asistente local (http://127.0.0.1:4323). Verificá que el script complementario esté corriendo en tu PC y que el origen web esté autorizado.';
-    } finally {
-      isImportingDiscord = false;
-      btnImportDiscord.textContent = '🎧 Traer a los de la sala';
-      renderUI();
-    }
-  }
-
-  async function finishKickAuthorization() {
-    const params = new URLSearchParams(window.location.search);
-    if (!params.has('state') || (!params.has('code') && !params.has('error'))) return;
-    const code = params.get('code');
-    const state = params.get('state');
-    const savedRoster = window.sessionStorage.getItem('kick-authorization-roster');
-    if (savedRoster) {
-      try {
-        const saved = JSON.parse(savedRoster);
-        if (typeof saved.participants === 'string') participantsInput.value = saved.participants;
-        if (typeof saved.lives === 'string') livesSelect.value = saved.lives;
-        if (typeof saved.winners === 'string') winnersSelect.value = saved.winners;
-        if (typeof saved.keyword === 'string') kickKeywordInput.value = saved.keyword;
-        reloadFromInputs();
-      } finally {
-        window.sessionStorage.removeItem('kick-authorization-roster');
-      }
-    }
-    window.history.replaceState(null, '', window.location.pathname);
-    if (!code) {
-      turnStatus.textContent = '⚠️ Autorización de Kick cancelada. Volvé a iniciar la convocatoria para conectar.';
-      return;
-    }
-    turnStatus.textContent = '⏳ Autorizando Kick y suscribiendo el chat...';
-    try {
-      const response = await fetch('http://127.0.0.1:4324/auth/callback', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code, state }), signal: AbortSignal.timeout(30000),
-      });
-      const result = await response.json();
-      turnStatus.textContent = response.ok
-        ? '🟢 Kick conectado. Iniciá la convocatoria para recibir participantes.'
-        : result.error || '⚠️ No se pudo conectar Kick.';
-    } catch {
-      turnStatus.textContent = '⚠️ No se pudo completar la conexión con Kick. Volvé a intentarlo.';
-    }
-  }
-
-  async function startKickRollCall() {
-    if (isSpinning || isShuffling || isGeneratingResources || isImportingDiscord || isCollectingKick || finalePhase !== 'playing') {
-      return;
-    }
-
-    const keyword = (kickKeywordInput?.value || '').trim();
-    if (!keyword) {
-      turnStatus.textContent = '⚠️ Ingresá una palabra clave para la convocatoria de Kick (ej. !ruleta).';
-      return;
-    }
-
-    turnStatus.textContent = '⏳ Conectando con el asistente de Kick (http://127.0.0.1:4324)...';
-
-    try {
-      const authStatus = await fetch('http://127.0.0.1:4324/auth/status', { signal: AbortSignal.timeout(5000) });
-      if (!authStatus.ok) throw new Error('Kick auth unavailable');
-      if (!(await authStatus.json()).subscribed) {
-        const authResponse = await fetch('http://127.0.0.1:4324/auth/start', { method: 'POST', signal: AbortSignal.timeout(5000) });
-        const auth = await authResponse.json();
-        if (!authResponse.ok) {
-          turnStatus.textContent = auth.error || '⚠️ No se pudo autorizar Kick.';
-          return;
-        }
-        window.sessionStorage.setItem('kick-authorization-roster', JSON.stringify({
-          participants: participantsInput.value,
-          lives: livesSelect.value,
-          winners: winnersSelect.value,
-          keyword: kickKeywordInput.value,
-        }));
-        window.location.assign(auth.authorizationUrl);
-        return;
-      }
-      const res = await fetch('http://127.0.0.1:4324/rollcall/start', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ keyword }),
-        signal: AbortSignal.timeout(10000),
-      });
-
-      if (!res.ok) {
-        const errData = await res.json().catch(() => ({}));
-        turnStatus.textContent = errData.error || '⚠️ Error al iniciar la convocatoria en el asistente de Kick.';
-        return;
-      }
-
-      isCollectingKick = true;
-      if (kickStatusBadge) {
-        kickStatusBadge.style.display = 'inline-flex';
-        kickStatusBadge.textContent = '0 en chat';
-        kickStatusBadge.classList.add('pulse');
-      }
-      if (btnKickStart) {
-        btnKickStart.style.display = 'none';
-      }
-      if (btnKickStop) {
-        btnKickStop.style.display = 'inline-flex';
-        btnKickStop.disabled = false;
-      }
-      renderUI();
-      turnStatus.textContent = `🟢 Convocatoria Kick iniciada para "${keyword}". Pedile a tu chat que escriba "${keyword}".`;
-
-      if (kickPollInterval) clearInterval(kickPollInterval);
-      kickPollInterval = setInterval(async () => {
-        if (!isCollectingKick) return;
-        try {
-          const pollRes = await fetch('http://127.0.0.1:4324/rollcall/status', {
-            signal: AbortSignal.timeout(5000),
-          });
-          if (pollRes.ok) {
-            const pollData = await pollRes.json();
-            const count = pollData.count ?? 0;
-            if (kickStatusBadge) {
-              kickStatusBadge.textContent = `${count} en chat`;
-            }
-            turnStatus.textContent = `🟢 Convocatoria Kick activa ("${keyword}"): ${count} participante${count === 1 ? '' : 's'} registrado${count === 1 ? '' : 's'}.`;
-          }
-        } catch {
-          // Silently ignore transient network errors
-        }
-      }, 1000);
-    } catch {
-      turnStatus.textContent =
-        '⚠️ No se pudo conectar con el asistente de Kick (http://127.0.0.1:4324). Verificá que bun scripts/kick-companion.ts esté en ejecución.';
-    }
-  }
-
-  async function stopKickRollCallAndImport() {
-    if (!isCollectingKick) return;
-
-    if (kickPollInterval) {
-      clearInterval(kickPollInterval);
-      kickPollInterval = null;
-    }
-
-    turnStatus.textContent = '⏳ Deteniendo convocatoria e importando participantes de Kick...';
-
-    try {
-      const res = await fetch('http://127.0.0.1:4324/rollcall/stop', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        signal: AbortSignal.timeout(10000),
-      });
-
-      const data = await res.json();
-      if (res.ok && data.success && Array.isArray(data.members)) {
-        const imported = replaceImportedParticipants(participantsInput.value, data.members, 'kick');
-        participantsInput.value = imported.text;
-        isCollectingKick = false;
-        reloadFromInputs();
-        turnStatus.textContent = imported.count === 0
-          ? '⚠️ Ningún espectador escribió la palabra clave durante la convocatoria de Kick. Se quitaron las entradas anteriores de Kick; las demás se conservan.'
-          : `🟢 Se importaron ${imported.count} participantes de Kick (una entrada por usuario). Presioná GENERAR RECURSOS para girar.`;
-      } else {
-        turnStatus.textContent = data.error || '⚠️ Falló la importación desde el asistente de Kick.';
-      }
-    } catch {
-      turnStatus.textContent =
-        '⚠️ No se pudo conectar con el asistente de Kick (http://127.0.0.1:4324). Verificá que bun scripts/kick-companion.ts esté en ejecución.';
-    } finally {
-      isCollectingKick = false;
-      if (kickPollInterval) {
-        clearInterval(kickPollInterval);
-        kickPollInterval = null;
-      }
-      if (btnKickStart) {
-        btnKickStart.style.display = 'inline-flex';
-      }
-      if (btnKickStop) {
-        btnKickStop.style.display = 'none';
-        btnKickStop.disabled = true;
-      }
-      if (kickStatusBadge) {
-        kickStatusBadge.style.display = 'none';
-        kickStatusBadge.classList.remove('pulse');
-      }
-      renderUI();
     }
   }
 
@@ -2223,22 +1650,10 @@ import Layout from '../layouts/Layout.astro';
 
   spinBtn.addEventListener('click', spinWheel);
   shotgunBtn.addEventListener('click', fireShotgun);
-  generateMainBtn.addEventListener('click', generateAllVoiceResources);
-  sidebarGenerateBtn.addEventListener('click', generateAllVoiceResources);
-  btnImportDiscord.addEventListener('click', importDiscordVoiceRoster);
-  void finishKickAuthorization();
-  btnKickStart?.addEventListener('click', startKickRollCall);
-  btnKickStop?.addEventListener('click', stopKickRollCallAndImport);
   finishGameBtn.addEventListener('click', triggerNuclearFinale);
   centerSpinBtn.addEventListener('click', () => {
-    if (isImportingDiscord || isCollectingKick) return;
-    if (state.isGameOver && !state.nuked) {
-      triggerNuclearFinale();
-    } else if (!canStartSpin(state, generatedSignature, isGeneratingResources)) {
-      generateAllVoiceResources();
-    } else {
-      spinWheel();
-    }
+    if (finalePhase === 'winners') triggerNuclearFinale();
+    else spinWheel();
   });
   shuffleBtn.addEventListener('click', animateShuffle);
   openRosterModalBtn.addEventListener('click', openRosterModal);
@@ -2261,7 +1676,7 @@ import Layout from '../layouts/Layout.astro';
   });
 
   welcomeEnterBtn.addEventListener('click', () => {
-    backgroundMusic.startGame();
+    void backgroundMusic.play().catch(() => {});
     welcomeModal.classList.add('welcome-closing');
     setTimeout(() => {
       bloodAnimActive = false;
@@ -2270,9 +1685,7 @@ import Layout from '../layouts/Layout.astro';
     }, 420);
   });
 
-  // Initialize the welcome visuals and attempt YouTube playback.
   initRealisticBloodCanvas();
-  window.addEventListener('DOMContentLoaded', ensureBackgroundMusic);
 
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
@@ -2282,24 +1695,11 @@ import Layout from '../layouts/Layout.astro';
     }
   });
 
-  // Download already-generated generic clips independently of participant preparation.
-  void loadGenericVoices().catch(error => {
-    console.error('No se pudieron cargar las voces genéricas:', error);
-  });
-
   // Initial render
   reloadFromInputs();
 </script>
 
 <style>
-  .youtube-music {
-    position: fixed;
-    width: 200px;
-    height: 200px;
-    opacity: 0;
-    pointer-events: none;
-  }
-
   .arena-viewport {
     position: relative;
     width: 100vw;
@@ -2812,246 +2212,6 @@ import Layout from '../layouts/Layout.astro';
     cursor: not-allowed;
   }
 
-  .btn-generate-main {
-    padding: 10px 20px;
-    border-radius: 12px;
-    border: 1px solid rgba(52, 211, 153, 0.55);
-    background: linear-gradient(180deg, #065f46 0%, #064e3b 100%);
-    color: #ecfdf5;
-    font-family: inherit;
-    font-weight: 800;
-    font-size: 0.88rem;
-    letter-spacing: 0.05em;
-    cursor: pointer;
-    box-shadow: 0 0 22px rgba(16, 185, 129, 0.35);
-    transition: transform 0.16s ease, filter 0.16s ease;
-  }
-
-  .btn-generate-main:hover:not(:disabled) {
-    transform: translateY(-2px);
-    filter: brightness(1.14);
-  }
-
-  .btn-generate-main:disabled {
-    opacity: 0.55;
-    cursor: wait;
-  }
-
-  .import-buttons-row {
-    display: flex;
-    gap: 8px;
-    margin-top: 6px;
-    margin-bottom: 2px;
-  }
-
-  .import-buttons-row > button {
-    flex: 1 1 0;
-    min-width: 0;
-  }
-
-  .btn-import-discord {
-    width: 100%;
-    padding: 8px 10px;
-    border-radius: 8px;
-    border: 1px solid rgba(99, 102, 241, 0.45);
-    background: linear-gradient(180deg, #1e1b4b 0%, #0f172a 100%);
-    color: #c7d2fe;
-    font-family: inherit;
-    font-weight: 700;
-    font-size: 0.72rem;
-    letter-spacing: 0.03em;
-    cursor: pointer;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-    transition: filter 0.15s ease, transform 0.15s ease, border-color 0.15s ease;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    text-align: center;
-    line-height: 1.25;
-  }
-
-  .btn-import-discord:hover:not(:disabled) {
-    border-color: rgba(129, 140, 248, 0.75);
-    filter: brightness(1.2);
-    transform: translateY(-1px);
-    box-shadow: 0 6px 16px rgba(99, 102, 241, 0.25);
-  }
-
-  .btn-import-discord:disabled {
-    opacity: 0.55;
-    cursor: not-allowed;
-    transform: none;
-    filter: grayscale(0.4);
-  }
-
-  .kick-rollcall-panel {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    margin-top: 6px;
-    margin-bottom: 4px;
-    padding: 8px;
-    background: rgba(8, 20, 12, 0.55);
-    border: 1px solid rgba(83, 252, 24, 0.22);
-    border-radius: 8px;
-  }
-
-  .kick-input-row {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .kick-keyword-input {
-    flex: 1;
-    min-width: 0;
-    padding: 6px 10px;
-    border-radius: 6px;
-    border: 1px solid rgba(83, 252, 24, 0.35);
-    background: #0a0f0d;
-    color: #e2e8f0;
-    font-family: inherit;
-    font-size: 0.75rem;
-    outline: none;
-    transition: border-color 0.15s ease, box-shadow 0.15s ease;
-  }
-
-  .kick-keyword-input:focus {
-    border-color: #53fc18;
-    box-shadow: 0 0 8px rgba(83, 252, 24, 0.4);
-  }
-
-  .kick-keyword-input:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-  }
-
-  .kick-status-badge {
-    padding: 4px 8px;
-    border-radius: 6px;
-    background: rgba(83, 252, 24, 0.15);
-    border: 1px solid #53fc18;
-    color: #53fc18;
-    font-size: 0.7rem;
-    font-weight: 800;
-    white-space: nowrap;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-  }
-
-  .kick-status-badge.pulse {
-    animation: kick-pulse 1.4s infinite ease-in-out;
-  }
-
-  @keyframes kick-pulse {
-    0%, 100% {
-      box-shadow: 0 0 4px rgba(83, 252, 24, 0.4);
-      border-color: #53fc18;
-    }
-    50% {
-      box-shadow: 0 0 14px rgba(83, 252, 24, 0.85);
-      border-color: #00e701;
-    }
-  }
-
-  .btn-kick-start {
-    width: 100%;
-    padding: 8px 10px;
-    border-radius: 8px;
-    border: 1px solid rgba(83, 252, 24, 0.45);
-    background: linear-gradient(180deg, #0a2e12 0%, #051408 100%);
-    color: #53fc18;
-    font-family: inherit;
-    font-weight: 700;
-    font-size: 0.72rem;
-    letter-spacing: 0.03em;
-    cursor: pointer;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(83, 252, 24, 0.15);
-    transition: filter 0.15s ease, transform 0.15s ease, border-color 0.15s ease;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    text-align: center;
-    line-height: 1.25;
-  }
-
-  .btn-kick-start:hover:not(:disabled) {
-    border-color: #53fc18;
-    filter: brightness(1.25);
-    transform: translateY(-1px);
-    box-shadow: 0 6px 16px rgba(83, 252, 24, 0.35);
-  }
-
-  .btn-kick-start:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-    transform: none;
-    filter: grayscale(0.5);
-  }
-
-  .btn-kick-stop {
-    width: 100%;
-    padding: 8px 10px;
-    border-radius: 8px;
-    border: 1px solid rgba(239, 68, 68, 0.6);
-    background: linear-gradient(180deg, #450a0a 0%, #1f0505 100%);
-    color: #fca5a5;
-    font-family: inherit;
-    font-weight: 700;
-    font-size: 0.72rem;
-    letter-spacing: 0.03em;
-    cursor: pointer;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(239, 68, 68, 0.2);
-    transition: filter 0.15s ease, transform 0.15s ease, border-color 0.15s ease;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    text-align: center;
-    line-height: 1.25;
-  }
-
-  .btn-kick-stop:hover:not(:disabled) {
-    border-color: #ef4444;
-    filter: brightness(1.2);
-    transform: translateY(-1px);
-    box-shadow: 0 6px 16px rgba(239, 68, 68, 0.35);
-  }
-
-  .btn-kick-stop:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-    transform: none;
-    filter: grayscale(0.5);
-  }
-
-  .btn-sidebar-generate {
-    margin-top: 4px;
-    width: 100%;
-    padding: 9px 12px;
-    border-radius: 10px;
-    border: 1px solid rgba(52, 211, 153, 0.45);
-    background: linear-gradient(180deg, #065f46 0%, #042f2e 100%);
-    color: #ecfdf5;
-    font-family: inherit;
-    font-weight: 800;
-    font-size: 0.78rem;
-    letter-spacing: 0.05em;
-    cursor: pointer;
-    transition: filter 0.15s ease, opacity 0.15s ease;
-  }
-
-  .btn-sidebar-generate.is-ready {
-    border-color: rgba(148, 163, 184, 0.25);
-    background: #111827;
-    color: #34d399;
-    cursor: default;
-  }
-
-  .center-btn-locked {
-    border-color: #34d399 !important;
-    background: radial-gradient(circle at 30% 30%, #065f46, #042f2e 82%) !important;
-  }
-
   .btn-nuke-finish {
     padding: 10px 22px;
     border-radius: 12px;
@@ -3081,15 +2241,6 @@ import Layout from '../layouts/Layout.astro';
       box-shadow: 0 0 38px rgba(250, 204, 21, 0.95);
       transform: scale(1.03);
     }
-  }
-
-  .center-btn-nuke {
-    border-color: #facc15 !important;
-    background: radial-gradient(circle at 30% 30%, #7c2d12, #450a0a 80%) !important;
-    box-shadow:
-      0 0 36px rgba(250, 204, 21, 0.85),
-      inset 0 0 16px rgba(250, 204, 21, 0.55) !important;
-    animation: nukeBtnPulse 0.9s infinite alternate ease-in-out;
   }
 
   .btn-shuffle {
@@ -3995,16 +3146,6 @@ import Layout from '../layouts/Layout.astro';
     margin-bottom: 24px;
   }
 
-  .welcome-audio-status {
-    font-size: 0.9rem;
-    color: #cbd5e1;
-    background: rgba(9, 12, 18, 0.78);
-    border: 1px solid rgba(148, 163, 184, 0.2);
-    border-radius: 12px;
-    padding: 10px 16px;
-    margin-bottom: 22px;
-  }
-
   .welcome-actions {
     display: flex;
     flex-wrap: wrap;
@@ -4198,27 +3339,6 @@ import Layout from '../layouts/Layout.astro';
   :global(.modal-player-sub) {
     font-size: 0.74rem;
     color: #94a3b8;
-  }
-
-  :global(.voice-gender-label) {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 5px;
-    margin-top: 8px;
-    color: #94a3b8;
-    font-size: 0.7rem;
-  }
-
-  :global(.voice-gender-choice) {
-    max-width: 100%;
-    border: 1px solid #334155;
-    border-radius: 6px;
-    padding: 5px;
-    background: #090c12;
-    color: #e2e8f0;
-    font-family: inherit;
-    font-size: 0.72rem;
   }
 
   :global(.modal-player-hearts) {
